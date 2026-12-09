@@ -28,10 +28,8 @@ afterEach(() => {
   current = createCommand
 })
 
-const openCommands = () => {
-  render(<OtherCommands trigger={<button type="button">Commands</button>} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Commands' }))
-}
+const openCommands = (onClose = vi.fn()) =>
+  render(<OtherCommands open onClose={onClose} />)
 
 describe('OtherCommands', () => {
   it('shows the CLI and cURL commands with a button to copy each', () => {
@@ -63,5 +61,21 @@ describe('OtherCommands', () => {
     expect(document.querySelector('.copy-to-clipboard')).toBeNull()
     expect(screen.queryByText(/example\.invalid/)).toBeNull()
     expect(screen.getByText(messages.commands.unsafe)).toBeTruthy()
+  })
+
+  it('renders nothing while closed', () => {
+    render(<OtherCommands open={false} onClose={vi.fn()} />)
+
+    expect(
+      screen.queryByText('Other ways to build this configuration.')
+    ).toBeNull()
+  })
+
+  it('closes from its Close button', () => {
+    const onClose = vi.fn()
+    openCommands(onClose)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

@@ -35,4 +35,26 @@ describe('GenerateButtons', () => {
       ).toBeNull()
     )
   })
+
+  it('keeps the Commands dialog open when Tab moves between its buttons', async () => {
+    render(<GenerateButtons generateProject={vi.fn()} theme="light" />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Generate project/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Commands/ }))
+    fireEvent.keyDown(
+      screen.getAllByRole('button', { name: 'Copy to clipboard' })[0],
+      {
+        key: 'Tab',
+      }
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('menuitem', { name: /Download Zip/ })
+      ).toBeNull()
+    )
+    expect(
+      screen.getByText('Other ways to build this configuration.')
+    ).toBeTruthy()
+  })
 })

@@ -12,18 +12,11 @@ import messages from '../../constants/messages.json'
 
 import { GENERATE_SHORTCUT } from '../../constants/shortcuts'
 import useKeyboardShortcuts from '../../hooks/useKeyboardShortcuts'
-import { useStarterForm } from '../../state/store'
 import OtherCommands from '../OtherCommands'
 import RunCommand from '../RunCommand'
 import { TooltipWrapper } from '../TooltipButton'
 
-const GenerateButtons = ({
-  disabled,
-  theme,
-  generateProject,
-  baseUrl,
-}) => {
-  const createPayload = useStarterForm()
+const GenerateButtons = ({ disabled, theme, generateProject }) => {
   const [anchorEl, setAnchorEl] = useState(null)
 
   useKeyboardShortcuts(GENERATE_SHORTCUT.keys, generateProject, disabled)
@@ -36,11 +29,17 @@ const GenerateButtons = ({
     setAnchorEl(null)
   }
 
-  // The dialog lives outside the menu: closing the menu unmounts its items
+  // The dialogs live outside the menu: closing the menu unmounts its items,
+  // and the menu closes on a Tab pressed anywhere inside it, dialogs included
   const [runCommandOpen, setRunCommandOpen] = useState(false)
   const handleRunCommand = () => {
     handleClose()
     setRunCommandOpen(true)
+  }
+  const [commandsOpen, setCommandsOpen] = useState(false)
+  const handleCommands = () => {
+    handleClose()
+    setCommandsOpen(true)
   }
 
   const handleDownload = (e) => {
@@ -86,23 +85,21 @@ const GenerateButtons = ({
           <ListItemText primary="Run from Terminal" />
         </MenuItem>
 
-        <OtherCommands
-          baseUrl={baseUrl}
-          createPayload={createPayload}
-          theme={theme}
-          trigger={
-            <MenuItem>
-              <ListItemIcon>
-                <Icon>code</Icon>
-              </ListItemIcon>
-              <ListItemText primary="Commands" />
-            </MenuItem>
-          }
-        />
+        <MenuItem onClick={handleCommands}>
+          <ListItemIcon>
+            <Icon>code</Icon>
+          </ListItemIcon>
+          <ListItemText primary="Commands" />
+        </MenuItem>
       </Menu>
       <RunCommand
         open={runCommandOpen}
         onClose={() => setRunCommandOpen(false)}
+        theme={theme}
+      />
+      <OtherCommands
+        open={commandsOpen}
+        onClose={() => setCommandsOpen(false)}
         theme={theme}
       />
     </>
