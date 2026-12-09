@@ -51,7 +51,10 @@ export default class ToRunCommand {
       // alone would start gradlew.bat in the current folder after a failed cd.
       // curl.exe ships with Windows 10 and later, Expand-Archive with
       // PowerShell 5, and unlike tar it is not shadowed by another one in PATH.
-      return `curl.exe -fsSLo ${psZip} ${powerShellQuote(url)}; if ($?) { Expand-Archive ${psZip} .; if ($?) { cd ${psName}; if ($?) { .\\gradlew.bat bootRun } } }`
+      // Expand-Archive reports a file it will not overwrite (a folder left by an
+      // earlier run) with Write-Error, which leaves $? true; -ErrorAction Stop
+      // makes that stop the line instead of starting the old project.
+      return `curl.exe -fsSLo ${psZip} ${powerShellQuote(url)}; if ($?) { Expand-Archive -ErrorAction Stop ${psZip} .; if ($?) { cd ${psName}; if ($?) { .\\gradlew.bat bootRun } } }`
     }
     return `curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && cd ${name} && ./gradlew bootRun`
   }

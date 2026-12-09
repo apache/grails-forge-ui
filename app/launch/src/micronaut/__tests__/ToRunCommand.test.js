@@ -39,9 +39,16 @@ describe('ToRunCommand', () => {
     const windows = command.toRunCommand(OS_WINDOWS)
 
     expect(windows).toBe(
-      `curl.exe -fsSLo 'demo.zip' '${url}'; if ($?) { Expand-Archive 'demo.zip' .; if ($?) { cd 'demo'; if ($?) { .\\gradlew.bat bootRun } } }`
+      `curl.exe -fsSLo 'demo.zip' '${url}'; if ($?) { Expand-Archive -ErrorAction Stop 'demo.zip' .; if ($?) { cd 'demo'; if ($?) { .\\gradlew.bat bootRun } } }`
     )
     expect(windows).not.toContain('&&')
+  })
+
+  it('stops the PowerShell line on a file Expand-Archive would not overwrite', () => {
+    // Expand-Archive reports it with Write-Error, which leaves $? true
+    expect(command.toRunCommand(OS_WINDOWS)).toContain(
+      "Expand-Archive -ErrorAction Stop 'demo.zip' ."
+    )
   })
 
   it('runs each PowerShell step only if the one before it succeeded', () => {
@@ -99,7 +106,7 @@ describe('ToRunCommand', () => {
           `unzip -q ${name}.zip && cd ${name} &&`
         )
         expect(commandWith({ name }).toRunCommand(OS_WINDOWS)).toContain(
-          `Expand-Archive '${name}.zip' .; if ($?) { cd '${name}';`
+          `Expand-Archive -ErrorAction Stop '${name}.zip' .; if ($?) { cd '${name}';`
         )
       })
     })
@@ -109,7 +116,9 @@ describe('ToRunCommand', () => {
         const windows = commandWith({ name }).toRunCommand(OS_WINDOWS)
 
         expect(windows).toContain(`curl.exe -fsSLo '${name}.zip' `)
-        expect(windows).toContain(`Expand-Archive '${name}.zip' .;`)
+        expect(windows).toContain(
+          `Expand-Archive -ErrorAction Stop '${name}.zip' .;`
+        )
         expect(windows).toContain(`cd '${name}';`)
       })
     })
