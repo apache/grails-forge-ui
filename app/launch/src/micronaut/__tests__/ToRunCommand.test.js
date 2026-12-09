@@ -17,15 +17,29 @@ const url =
 describe('ToRunCommand', () => {
   it('downloads, unzips and starts the project in one line on Unix, Linux and macOS', () => {
     expect(command.toRunCommand(OS_NIX)).toBe(
-      `curl -fsSLo demo.zip '${url}' && mkdir demo && unzip -q demo.zip && cd ./demo && ./gradlew bootRun`
+      `mkdir demo && curl -fsSLo demo/demo.zip '${url}' && unzip -q demo/demo.zip && rm demo/demo.zip && cd ./demo && ./gradlew bootRun`
     )
   })
 
-  it('stops the Unix line on a folder left by an earlier run', () => {
-    // unzip asks before replacing a file and exits 0 when told no
-    expect(command.toRunCommand(OS_NIX)).toContain(
-      ' && mkdir demo && unzip -q demo.zip && '
+  it('creates the project folder before anything else, so an existing one stops the line', () => {
+    // unzip asks before replacing a file and exits 0 when told no, and
+    // unrelated files already in the folder would merge into the project
+    expect(command.toRunCommand(OS_NIX)).toMatch(/^mkdir demo && /)
+    expect(command.toRunCommand(OS_WINDOWS)).toMatch(
+      /^mkdir 'demo' -ErrorAction Stop \| Out-Null; if \(\$\?\) \{ /
     )
+  })
+
+  it('downloads the archive into the new folder, never over a file outside it', () => {
+    const nix = command.toRunCommand(OS_NIX)
+    const windows = command.toRunCommand(OS_WINDOWS)
+
+    expect(nix).toContain(' -fsSLo demo/demo.zip ')
+    expect(nix).toContain(' && rm demo/demo.zip && ')
+    expect(nix).not.toMatch(/[ ']demo\.zip/)
+    expect(windows).toContain(" -fsSLo 'demo\\demo.zip' ")
+    expect(windows).toContain("Remove-Item 'demo\\demo.zip';")
+    expect(windows).not.toMatch(/[ ']demo\.zip/)
   })
 
   it('enters the project by its path, so CDPATH cannot send cd elsewhere', () => {
@@ -42,29 +56,26 @@ describe('ToRunCommand', () => {
     const windows = command.toRunCommand(OS_WINDOWS)
 
     expect(windows).toBe(
-      `curl.exe -fsSLo 'demo.zip' '${url}'; if ($?) { Expand-Archive -ErrorAction Stop 'demo.zip' .; if ($?) { cd 'demo'; if ($?) { .\\gradlew.bat bootRun } } }`
+      `mkdir 'demo' -ErrorAction Stop | Out-Null; if ($?) { curl.exe -fsSLo 'demo\\demo.zip' '${url}'; if ($?) { Expand-Archive -ErrorAction Stop 'demo\\demo.zip' .; if ($?) { Remove-Item 'demo\\demo.zip'; if ($?) { cd 'demo'; if ($?) { .\\gradlew.bat bootRun } } } } }`
     )
     expect(windows).not.toContain('&&')
   })
 
-  it('stops the PowerShell line on a file Expand-Archive would not overwrite', () => {
-    // Expand-Archive reports it with Write-Error, which leaves $? true
+  it('stops the PowerShell line on any error Expand-Archive reports', () => {
+    // Expand-Archive reports some with Write-Error, which leaves $? true
     expect(command.toRunCommand(OS_WINDOWS)).toContain(
-      "Expand-Archive -ErrorAction Stop 'demo.zip' ."
+      "Expand-Archive -ErrorAction Stop 'demo\\demo.zip' ."
     )
   })
 
   it('runs each PowerShell step only if the one before it succeeded', () => {
     // A ; alone runs the next statement whatever happened, so after a failed
     // unzip or cd, gradlew.bat would start in the visitor's current folder.
-    const [download, ...steps] = command.toRunCommand(OS_WINDOWS).split('; ')
+    const [first, ...steps] = command.toRunCommand(OS_WINDOWS).split('; ')
 
-    expect(download).toMatch(/^curl\.exe /)
-    expect(steps.map((step) => step.split(' {')[0])).toEqual([
-      'if ($?)',
-      'if ($?)',
-      'if ($?)',
-    ])
+    expect(first).toMatch(/^mkdir /)
+    expect(steps).toHaveLength(5)
+    steps.forEach((step) => expect(step).toMatch(/^if \(\$\?\) \{ /))
   })
 
   it('gets no command until a version gives it a Forge to download from', () => {
@@ -104,23 +115,25 @@ describe('ToRunCommand', () => {
 
     it('gets a command for a name starting with a digit or _, as Forge allows', () => {
       ;['1app', '_app'].forEach((name) => {
-        expect(commandWith({ name }).toRunCommand(OS_NIX)).toContain(
-          `mkdir ${name} && unzip -q ${name}.zip && cd ./${name} &&`
+        expect(commandWith({ name }).toRunCommand(OS_NIX)).toMatch(
+          new RegExp(`^mkdir ${name} && .* && cd ./${name} && `)
         )
         expect(commandWith({ name }).toRunCommand(OS_WINDOWS)).toContain(
-          `Expand-Archive -ErrorAction Stop '${name}.zip' .; if ($?) { cd '${name}';`
+          `if ($?) { cd '${name}';`
         )
       })
     })
 
-    it('quotes the archive and folder for PowerShell, which reads 0x10 or 1kb as a number', () => {
+    it('quotes every path for PowerShell, which reads 0x10 or 1kb as a number', () => {
       ;['0x10', '1kb', '1e3'].forEach((name) => {
         const windows = commandWith({ name }).toRunCommand(OS_WINDOWS)
 
-        expect(windows).toContain(`curl.exe -fsSLo '${name}.zip' `)
+        expect(windows).toMatch(new RegExp(`^mkdir '${name}' `))
+        expect(windows).toContain(`curl.exe -fsSLo '${name}\\${name}.zip' `)
         expect(windows).toContain(
-          `Expand-Archive -ErrorAction Stop '${name}.zip' .;`
+          `Expand-Archive -ErrorAction Stop '${name}\\${name}.zip' .;`
         )
+        expect(windows).toContain(`Remove-Item '${name}\\${name}.zip';`)
         expect(windows).toContain(`cd '${name}';`)
       })
     })
