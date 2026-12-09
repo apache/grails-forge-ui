@@ -5,7 +5,7 @@ import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn'
 import { Alert, Avatar, Snackbar } from '@mui/material'
 
 import logo from '../../images/grails-white-icon.png'
-import { copyToClipboard } from '../../utility'
+import { buttonProps, copyToClipboard } from '../../utility'
 import './error-view.css'
 
 const ErrorView = ({
@@ -59,7 +59,7 @@ const ErrorView = ({
           </a>
         )}
         {clipboard && (
-          <div className="pt-2 clipboard" role="button" onClick={() => copy()}>
+          <div className="pt-2 clipboard" {...buttonProps(() => copy())}>
             {clipboard.message}
             <ClipBoardIcon />
           </div>

@@ -9,7 +9,7 @@ import {
 } from '@mui/material'
 
 import { useCreateCommand } from '../../state/store'
-import { guessOs, osOpts, OS_NIX, OS_WINDOWS } from '../../utility'
+import { buttonProps, guessOs, osOpts, OS_NIX, OS_WINDOWS } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
 
 export default function RunCommand({ open, onClose, theme }) {
@@ -38,9 +38,8 @@ export default function RunCommand({ open, onClose, theme }) {
                 className={['os-select', anOs.value === os && 'active']
                   .filter(Boolean)
                   .join(' ')}
-                role="button"
                 aria-pressed={anOs.value === os}
-                onClick={() => setOs(anOs.value)}
+                {...buttonProps(() => setOs(anOs.value))}
               >
                 {anOs.label}
               </span>

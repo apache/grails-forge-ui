@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import AssignmentIcon from '@mui/icons-material/Assignment'
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn'
 
-import { copyToClipboard } from '../../utility'
+import { buttonProps, copyToClipboard } from '../../utility'
 
 const CopyToClipboard = ({ value, copiedMessage = 'Copied!', children }) => {
   const [copied, setCopied] = useState(false)
@@ -22,8 +22,8 @@ const CopyToClipboard = ({ value, copiedMessage = 'Copied!', children }) => {
   return (
     <div
       className="copy-to-clipboard clickable"
-      onClick={onClick}
-      role="button"
+      aria-label={children ? undefined : 'Copy to clipboard'}
+      {...buttonProps(onClick)}
     >
       <span className={copyClass.join(' ')}>{copiedMessage}</span>
       {children}

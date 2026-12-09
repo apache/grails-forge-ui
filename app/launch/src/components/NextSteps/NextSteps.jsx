@@ -8,7 +8,7 @@ import {
   Grid,
 } from '@mui/material'
 import { useStarterForm } from '../../state/store'
-import { guessOs, osOpts, OS_WINDOWS, OS_NIX } from '../../utility'
+import { buttonProps, guessOs, osOpts, OS_WINDOWS, OS_NIX } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
 
 const guessedOs = guessOs()
@@ -67,8 +67,7 @@ const NextSteps = ({ info, theme = 'light', onClose, onStartOver }) => {
             <div key={anOs.value} className="os-select-opt-col">
               <span
                 className={['os-select', anOs.value === os && 'active'].join(' ')}
-                role="button"
-                onClick={() => setOs(anOs.value)}
+                {...buttonProps(() => setOs(anOs.value))}
               >
                 {anOs.label}
               </span>

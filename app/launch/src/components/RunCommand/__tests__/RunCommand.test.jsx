@@ -81,6 +81,41 @@ describe('RunCommand', () => {
     expect(screen.queryByText(/Use a name/)).toBeNull()
   })
 
+  it('switches the shell and copies the command from the keyboard', () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+    render(<RunCommand open onClose={vi.fn()} />)
+    const windows = screen.getByRole('button', { name: 'Windows' })
+    const unix = screen.getByRole('button', { name: 'Unix/Linux/macOS' })
+    const copy = screen.getByRole('button', { name: 'Copy to clipboard' })
+
+    expect([windows, unix, copy].map((control) => control.tabIndex)).toEqual([
+      0, 0, 0,
+    ])
+
+    fireEvent.keyDown(windows, { key: 'Enter' })
+    expect(screen.getByText(createCommand.toRunCommand('win'))).toBeTruthy()
+
+    fireEvent.keyDown(unix, { key: 'a' })
+    expect(screen.getByText(createCommand.toRunCommand('win'))).toBeTruthy()
+
+    fireEvent.keyDown(unix, { key: ' ' })
+    expect(screen.getByText(createCommand.toRunCommand('*nix'))).toBeTruthy()
+
+    fireEvent.keyDown(
+      screen.getByRole('button', { name: 'Copy to clipboard' }),
+      {
+        key: 'Enter',
+      }
+    )
+    expect(writeText).toHaveBeenCalledWith(createCommand.toRunCommand('*nix'))
+
+    delete window.navigator.clipboard
+  })
+
   it('closes from its Close button', () => {
     const onClose = vi.fn()
     render(<RunCommand open onClose={onClose} />)

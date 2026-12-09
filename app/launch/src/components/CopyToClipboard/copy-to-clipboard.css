@@ -3,6 +3,11 @@
   display: flex;
 }
 
+.copy-to-clipboard:focus-visible {
+  outline: 2px solid var(--theme-light-secondary);
+  outline-offset: 2px;
+}
+
 .copy-to-clipboard .copied {
   position: absolute;
   left: -5em;

@@ -77,6 +77,11 @@ span.os-select::before {
   transition: all 0.3s ease-in-out 0s;
 }
 
+span.os-select:focus-visible {
+  outline: 2px solid var(--theme-light-secondary);
+  outline-offset: 2px;
+}
+
 span.os-select:hover::before {
   visibility: visible;
   transform: scaleX(1);
