@@ -1,8 +1,8 @@
+import { isShellSafe } from './creators/shellSafety'
 import ToCli from './creators/ToCli'
 import ToCurl from './creators/ToCurl'
 import ToRunCommand from './creators/ToRunCommand'
 import ToUrl from './creators/ToUrl'
-import { isShellSafe } from './creators/shellSafety'
 
 export class CreateCommand {
   constructor(

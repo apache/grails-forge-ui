@@ -14,7 +14,8 @@ import CopyToClipboard from '../CopyToClipboard'
 
 export default function OtherCommands({ open, onClose, theme }) {
   const createCommand = useCreateCommand()
-  // Each command is null for a configuration that can't go into a shell
+  // A command is null when it can't be given: for a configuration that
+  // can't go into a shell, and for cURL until a version gives it a host
   const actions = useMemo(() => {
     return [
       { link: createCommand.toCli(), title: 'Using the Grails CLI' },

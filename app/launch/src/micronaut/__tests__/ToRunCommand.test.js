@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { OS_NIX, OS_WINDOWS } from '../../utility'
+import { CreateCommand } from '../CreateCommand'
 import {
   baseUrl,
   commandWith,
   configuration,
   unsafeConfigurations,
 } from './configurations'
-import { CreateCommand } from '../CreateCommand'
 
 const command = new CreateCommand(configuration, baseUrl)
 
