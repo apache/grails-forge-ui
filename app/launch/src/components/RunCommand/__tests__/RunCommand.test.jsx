@@ -166,6 +166,13 @@ describe('RunCommand', () => {
     expect(screen.getByText(current.toRunCommand('*nix'))).toBeTruthy()
   })
 
+  it('opens on a malformed Java version, even with no host', () => {
+    current = new CreateCommand({ ...createCommand, javaVersion: 25 })
+    render(<RunCommandWithOs open onClose={vi.fn()} />)
+
+    expect(screen.getByText(messages.commands.noVersion)).toBeTruthy()
+  })
+
   it('closes from its Close button', () => {
     const onClose = vi.fn()
     render(<RunCommandWithOs open onClose={onClose} />)

@@ -19,7 +19,9 @@ export default function RunCommand({ open, onClose, theme, os, onOsChange }) {
 
   const command = createCommand.toRunCommand(os)
   const { name, baseUrl } = createCommand
-  const jdk = createCommand.javaVersion?.replace('JDK_', '')
+  const { javaVersion } = createCommand
+  const jdk =
+    typeof javaVersion === 'string' ? javaVersion.replace('JDK_', '') : null
 
   return (
     <Dialog

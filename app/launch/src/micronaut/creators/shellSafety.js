@@ -9,19 +9,27 @@ const FEATURE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const TYPE = /^[A-Za-z0-9_]+$/
 const OPTION = /^[A-Za-z0-9_]*$/
 
+// A regex test coerces what it is given, and ["WEB"] reads as WEB, so a value
+// must be a string before it can pass one; the commands then use it as one
+const matches = (pattern, value) =>
+  typeof value === 'string' && pattern.test(value)
+
 // Whether every value of the configuration can go into a shell command
 export const isShellSafe = (createCommand) => {
   const { name, type, gorm, servlet, reloading, javaVersion, features } =
     createCommand
   return (
-    NAME.test(name || '') &&
-    PACKAGE.test(createCommand.package || '') &&
+    matches(NAME, name) &&
+    matches(PACKAGE, createCommand.package) &&
     // The type is part of the URL's path; an option left empty is left out
-    TYPE.test(type || '') &&
-    [gorm, servlet, reloading, javaVersion].every((option) =>
-      OPTION.test(option || '')
+    matches(TYPE, type) &&
+    [gorm, servlet, reloading, javaVersion].every(
+      (option) => option == null || matches(OPTION, option)
     ) &&
-    Object.keys(features || {}).every((feature) => FEATURE.test(feature))
+    (features == null ||
+      (typeof features === 'object' &&
+        !Array.isArray(features) &&
+        Object.keys(features).every((feature) => FEATURE.test(feature))))
   )
 }
 
