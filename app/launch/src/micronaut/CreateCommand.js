@@ -38,8 +38,8 @@ export class CreateCommand {
     return ToCli.make(this)
   }
 
-  toCurl() {
-    return ToCurl.make(this)
+  toCurl(os) {
+    return ToCurl.make(this, os)
   }
 
   toRunCommand(os) {

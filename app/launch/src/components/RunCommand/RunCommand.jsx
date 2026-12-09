@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import {
   Button,
   Dialog,
@@ -12,11 +12,10 @@ import messages from '../../constants/messages.json'
 import { useCreateCommand } from '../../state/store'
 import { OS_WINDOWS } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
-import OsSelect, { initialOs } from '../OsSelect'
+import OsSelect from '../OsSelect'
 
-export default function RunCommand({ open, onClose, theme }) {
+export default function RunCommand({ open, onClose, theme, os, onOsChange }) {
   const createCommand = useCreateCommand()
-  const [os, setOs] = useState(initialOs)
 
   const command = createCommand.toRunCommand(os)
   const { name, baseUrl } = createCommand
@@ -33,7 +32,7 @@ export default function RunCommand({ open, onClose, theme }) {
     >
       <DialogTitle>Run it from your terminal</DialogTitle>
       <DialogContent>
-        <OsSelect value={os} onChange={setOs} />
+        <OsSelect value={os} onChange={onOsChange} />
 
         <div className="next-steps-wrapper">
           {command ? (

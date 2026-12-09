@@ -12,6 +12,7 @@ import messages from '../../constants/messages.json'
 
 import { GENERATE_SHORTCUT } from '../../constants/shortcuts'
 import useKeyboardShortcuts from '../../hooks/useKeyboardShortcuts'
+import { initialOs } from '../OsSelect'
 import OtherCommands from '../OtherCommands'
 import RunCommand from '../RunCommand'
 import { TooltipWrapper } from '../TooltipButton'
@@ -30,7 +31,9 @@ const GenerateButtons = ({ disabled, theme, generateProject }) => {
   }
 
   // The dialogs live outside the menu: closing the menu unmounts its items,
-  // and the menu closes on a Tab pressed anywhere inside it, dialogs included
+  // and the menu closes on a Tab pressed anywhere inside it, dialogs included.
+  // The OS picked in either is kept here, as they are mounted only while open.
+  const [os, setOs] = useState(initialOs)
   const [runCommandOpen, setRunCommandOpen] = useState(false)
   const handleRunCommand = () => {
     handleClose()
@@ -99,6 +102,8 @@ const GenerateButtons = ({ disabled, theme, generateProject }) => {
           open
           onClose={() => setRunCommandOpen(false)}
           theme={theme}
+          os={os}
+          onOsChange={setOs}
         />
       )}
       {commandsOpen && (
@@ -106,6 +111,8 @@ const GenerateButtons = ({ disabled, theme, generateProject }) => {
           open
           onClose={() => setCommandsOpen(false)}
           theme={theme}
+          os={os}
+          onOsChange={setOs}
         />
       )}
     </>

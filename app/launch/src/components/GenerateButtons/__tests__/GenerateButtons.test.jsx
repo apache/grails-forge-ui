@@ -70,4 +70,25 @@ describe('GenerateButtons', () => {
       screen.getByText('Other ways to build this configuration.')
     ).toBeTruthy()
   })
+
+  it('keeps the OS picked in one dialog for the next, and after closing it', async () => {
+    render(<GenerateButtons generateProject={vi.fn()} theme="light" />)
+    const open = (item) => {
+      fireEvent.click(screen.getByRole('button', { name: /Generate project/ }))
+      fireEvent.click(screen.getByRole('menuitem', { name: item }))
+    }
+
+    // jsdom's user agent gives no OS, so the dialogs start on Unix
+    open(/Run from Terminal/)
+    fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    open(/Run from Terminal/)
+
+    expect(screen.getByText(createCommand.toRunCommand('win'))).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    open(/Commands/)
+
+    expect(screen.getByText(createCommand.toCurl('win'))).toBeTruthy()
+  })
 })

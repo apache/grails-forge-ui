@@ -10,18 +10,29 @@ import {
 } from '@mui/material'
 import messages from '../../constants/messages.json'
 import { useCreateCommand } from '../../state/store'
+import { OS_WINDOWS } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
+import OsSelect from '../OsSelect'
 
-export default function OtherCommands({ open, onClose, theme }) {
+export default function OtherCommands({
+  open,
+  onClose,
+  theme,
+  os,
+  onOsChange,
+}) {
   const createCommand = useCreateCommand()
   // A command is null when it can't be given: for a configuration that
   // can't go into a shell, and for cURL until a version gives it a host
   const actions = useMemo(() => {
     return [
       { link: createCommand.toCli(), title: 'Using the Grails CLI' },
-      { link: createCommand.toCurl(), title: 'Using cURL' },
+      {
+        link: createCommand.toCurl(os),
+        title: os === OS_WINDOWS ? 'Using cURL in PowerShell' : 'Using cURL',
+      },
     ].filter((action) => action.link)
-  }, [createCommand])
+  }, [createCommand, os])
 
   return (
     <Dialog
@@ -34,6 +45,7 @@ export default function OtherCommands({ open, onClose, theme }) {
     >
       <DialogTitle>Other ways to build this configuration.</DialogTitle>
       <DialogContent>
+        <OsSelect value={os} onChange={onOsChange} />
         {!createCommand.isShellSafe() ? (
           <p className="other-commands-note">{messages.commands.unsafe}</p>
         ) : (

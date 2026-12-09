@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -24,12 +24,18 @@ vi.mock('../../../state/store', () => ({
   useCreateCommand: () => current,
 }))
 
+// The dialog with the OS kept by its owner, as GenerateButtons does
+const OtherCommandsWithOs = (props) => {
+  const [os, setOs] = useState('*nix')
+  return <OtherCommands os={os} onOsChange={setOs} {...props} />
+}
+
 afterEach(() => {
   current = createCommand
 })
 
 const openCommands = (onClose = vi.fn()) =>
-  render(<OtherCommands open onClose={onClose} />)
+  render(<OtherCommandsWithOs open onClose={onClose} />)
 
 describe('OtherCommands', () => {
   it('shows the CLI and cURL commands with a button to copy each', () => {
@@ -63,8 +69,18 @@ describe('OtherCommands', () => {
     expect(screen.getByText(messages.commands.unsafe)).toBeTruthy()
   })
 
+  it('gives the cURL line for PowerShell on Windows, where curl is Invoke-WebRequest', () => {
+    openCommands()
+    fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
+
+    expect(screen.getByText(createCommand.toCurl('win'))).toBeTruthy()
+    expect(screen.getByText(/^curl\.exe --fail /)).toBeTruthy()
+    expect(screen.getByText('Using cURL in PowerShell')).toBeTruthy()
+    expect(screen.getByText(createCommand.toCli())).toBeTruthy()
+  })
+
   it('renders nothing while closed', () => {
-    render(<OtherCommands open={false} onClose={vi.fn()} />)
+    render(<OtherCommandsWithOs open={false} onClose={vi.fn()} />)
 
     expect(
       screen.queryByText('Other ways to build this configuration.')

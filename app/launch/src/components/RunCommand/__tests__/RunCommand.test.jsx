@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,6 +23,12 @@ vi.mock('../../../state/store', () => ({
   useCreateCommand: () => current,
 }))
 
+// The dialog with the OS kept by its owner, as GenerateButtons does
+const RunCommandWithOs = (props) => {
+  const [os, setOs] = useState('*nix')
+  return <RunCommand os={os} onOsChange={setOs} {...props} />
+}
+
 afterEach(() => {
   current = createCommand
   delete window.navigator.clipboard
@@ -30,13 +36,13 @@ afterEach(() => {
 
 describe('RunCommand', () => {
   it('renders nothing while closed', () => {
-    render(<RunCommand open={false} onClose={vi.fn()} />)
+    render(<RunCommandWithOs open={false} onClose={vi.fn()} />)
 
     expect(screen.queryByText('Run it from your terminal')).toBeNull()
   })
 
   it('shows the one-line command with a button that copies it', () => {
-    render(<RunCommand open onClose={vi.fn()} />)
+    render(<RunCommandWithOs open onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Unix/Linux/macOS' }))
 
     expect(screen.getByText(createCommand.toRunCommand('*nix'))).toBeTruthy()
@@ -48,7 +54,7 @@ describe('RunCommand', () => {
   })
 
   it('switches to the PowerShell command for Windows', () => {
-    render(<RunCommand open onClose={vi.fn()} />)
+    render(<RunCommandWithOs open onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
 
     expect(screen.getByText(createCommand.toRunCommand('win'))).toBeTruthy()
@@ -65,7 +71,7 @@ describe('RunCommand', () => {
       { ...createCommand, package: 'com.example', name: "demo';touch pwned;'" },
       'https://latest.grails.org'
     )
-    render(<RunCommand open onClose={vi.fn()} />)
+    render(<RunCommandWithOs open onClose={vi.fn()} />)
 
     expect(document.querySelector('.copy-to-clipboard')).toBeNull()
     expect(screen.queryByText(/touch pwned/)).toBeNull()
@@ -79,7 +85,7 @@ describe('RunCommand', () => {
       { ...createCommand, features: { "x';touch pwned;'": {} } },
       'https://latest.grails.org'
     )
-    render(<RunCommand open onClose={vi.fn()} />)
+    render(<RunCommandWithOs open onClose={vi.fn()} />)
 
     expect(document.querySelector('.copy-to-clipboard')).toBeNull()
     expect(screen.getByText(/name, package, option or feature/)).toBeTruthy()
@@ -92,7 +98,7 @@ describe('RunCommand', () => {
       value: { writeText },
       configurable: true,
     })
-    render(<RunCommand open onClose={vi.fn()} />)
+    render(<RunCommandWithOs open onClose={vi.fn()} />)
     const controls = [
       screen.getByRole('button', { name: 'Windows' }),
       screen.getByRole('button', { name: 'Unix/Linux/macOS' }),
@@ -112,7 +118,7 @@ describe('RunCommand', () => {
 
   it('asks for a version, not a valid name, until one gives it a Forge to download from', () => {
     current = new CreateCommand({ ...createCommand })
-    render(<RunCommand open onClose={vi.fn()} />)
+    render(<RunCommandWithOs open onClose={vi.fn()} />)
 
     expect(document.querySelector('.copy-to-clipboard')).toBeNull()
     expect(screen.queryByText(/create\/web/)).toBeNull()
@@ -125,7 +131,7 @@ describe('RunCommand', () => {
       value: { writeText: vi.fn(() => Promise.resolve()) },
       configurable: true,
     })
-    render(<RunCommand open onClose={vi.fn()} />)
+    render(<RunCommandWithOs open onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Unix/Linux/macOS' }))
     fireEvent.click(screen.getByRole('button', { name: 'Copy to clipboard' }))
 
@@ -138,7 +144,7 @@ describe('RunCommand', () => {
 
   it('closes from its Close button', () => {
     const onClose = vi.fn()
-    render(<RunCommand open onClose={onClose} />)
+    render(<RunCommandWithOs open onClose={onClose} />)
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
     expect(onClose).toHaveBeenCalledTimes(1)

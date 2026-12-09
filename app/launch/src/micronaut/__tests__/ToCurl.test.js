@@ -16,6 +16,16 @@ describe('ToCurl', () => {
     )
   })
 
+  it('uses curl.exe and PowerShell quoting on Windows', () => {
+    const command = commandWith({}, "https://forge.example/it's")
+
+    expect(command.toCurl('win')).toBe(
+      `curl.exe --fail --location --request GET '${command
+        .toUrl('create')
+        .replace("'", "''")}' --output 'demo.zip'`
+    )
+  })
+
   it('stops on an error response instead of saving it as the archive', () => {
     expect(commandWith({}).toCurl()).toMatch(/^curl --fail /)
   })
@@ -43,6 +53,7 @@ describe('ToCurl', () => {
     Object.entries(unsafeConfigurations).forEach(([label, overrides]) => {
       it(`gets no command for ${label}`, () => {
         expect(commandWith(overrides).toCurl()).toBeNull()
+        expect(commandWith(overrides).toCurl('win')).toBeNull()
       })
     })
   })
