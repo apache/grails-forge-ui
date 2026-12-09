@@ -39,9 +39,22 @@ describe('ToRunCommand', () => {
     const windows = command.toRunCommand(OS_WINDOWS)
 
     expect(windows).toBe(
-      `curl.exe -fsSLo demo.zip '${url}'; if ($?) { tar -xf demo.zip; cd demo; .\\gradlew.bat bootRun }`
+      `curl.exe -fsSLo demo.zip '${url}'; if ($?) { Expand-Archive demo.zip .; if ($?) { cd demo; if ($?) { .\\gradlew.bat bootRun } } }`
     )
     expect(windows).not.toContain('&&')
+  })
+
+  it('runs each PowerShell step only if the one before it succeeded', () => {
+    // A ; alone runs the next statement whatever happened, so after a failed
+    // unzip or cd, gradlew.bat would start in the visitor's current folder.
+    const [download, ...steps] = command.toRunCommand(OS_WINDOWS).split('; ')
+
+    expect(download).toMatch(/^curl\.exe /)
+    expect(steps.map((step) => step.split(' {')[0])).toEqual([
+      'if ($?)',
+      'if ($?)',
+      'if ($?)',
+    ])
   })
 
   describe('a configuration seeded from a shared link', () => {

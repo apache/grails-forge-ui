@@ -41,9 +41,12 @@ export default class ToRunCommand {
     const zip = `${name}.zip`
 
     if (os === OS_WINDOWS) {
-      // PowerShell, the default Windows shell: Windows PowerShell 5.1 has no &&,
-      // so $? gates the rest. curl.exe and tar ship with Windows 10 and later.
-      return `curl.exe -fsSLo ${zip} ${powerShellQuote(url)}; if ($?) { tar -xf ${zip}; cd ${name}; .\\gradlew.bat bootRun }`
+      // PowerShell, the default Windows shell. Windows PowerShell 5.1 has no &&,
+      // so each step runs only if ($?) says the one before it succeeded: a ;
+      // alone would start gradlew.bat in the current folder after a failed cd.
+      // curl.exe ships with Windows 10 and later, Expand-Archive with
+      // PowerShell 5, and unlike tar it is not shadowed by another one in PATH.
+      return `curl.exe -fsSLo ${zip} ${powerShellQuote(url)}; if ($?) { Expand-Archive ${zip} .; if ($?) { cd ${name}; if ($?) { .\\gradlew.bat bootRun } } }`
     }
     return `curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && cd ${name} && ./gradlew bootRun`
   }
