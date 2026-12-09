@@ -2,11 +2,8 @@ import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
+import messages from '../../../constants/messages.json'
 import NextSteps from '../NextSteps'
-
-vi.mock('../../../state/store', () => ({
-  useStarterForm: () => ({ name: 'sample-app' }),
-}))
 
 afterEach(() => {
   delete window.navigator.clipboard
@@ -15,7 +12,7 @@ afterEach(() => {
 it('shows ZIP unpack instructions without GitHub repository details', () => {
   render(
     <NextSteps
-      info={{ show: true, type: 'zip' }}
+      info={{ show: true, type: 'zip', name: 'sample-app' }}
       onClose={vi.fn()}
       onStartOver={vi.fn()}
     />
@@ -29,7 +26,7 @@ it('shows ZIP unpack instructions without GitHub repository details', () => {
 it('switches the shell with native buttons, which the keyboard reaches', () => {
   render(
     <NextSteps
-      info={{ show: true, type: 'zip' }}
+      info={{ show: true, type: 'zip', name: 'sample-app' }}
       onClose={vi.fn()}
       onStartOver={vi.fn()}
     />
@@ -39,7 +36,7 @@ it('switches the shell with native buttons, which the keyboard reaches', () => {
   expect(windows.tagName).toBe('BUTTON')
   expect(windows.type).toBe('button')
   fireEvent.click(windows)
-  expect(screen.getByText('gradlew bootRun')).toBeTruthy()
+  expect(screen.getByText('.\\gradlew.bat bootRun')).toBeTruthy()
   expect(screen.queryByText('./gradlew bootRun')).toBeNull()
 })
 
@@ -50,7 +47,7 @@ it('does not say Copied! beside the run command for the other OS', async () => {
   })
   render(
     <NextSteps
-      info={{ show: true, type: 'zip' }}
+      info={{ show: true, type: 'zip', name: 'sample-app' }}
       onClose={vi.fn()}
       onStartOver={vi.fn()}
     />
@@ -65,8 +62,61 @@ it('does not say Copied! beside the run command for the other OS', async () => {
 
   expect(
     screen
-      .getByText('gradlew bootRun')
+      .getByText('.\\gradlew.bat bootRun')
       .closest('.next-steps-row')
       .querySelector('.copied.active')
   ).toBeNull()
+})
+
+const showNextSteps = (name) =>
+  render(
+    <NextSteps
+      info={{ show: true, type: 'zip', name }}
+      onClose={vi.fn()}
+      onStartOver={vi.fn()}
+    />
+  )
+
+it('gives the commands for the name the archive was generated for', () => {
+  showNextSteps('downloaded-app')
+  fireEvent.click(screen.getByRole('button', { name: 'Unix/Linux/macOS' }))
+
+  expect(screen.getByText('unzip downloaded-app.zip')).toBeTruthy()
+  expect(screen.getByText('cd ./downloaded-app')).toBeTruthy()
+})
+
+it('enters the project by its path on Unix, so CDPATH cannot send cd elsewhere', () => {
+  showNextSteps('demo')
+  fireEvent.click(screen.getByRole('button', { name: 'Unix/Linux/macOS' }))
+
+  expect(screen.getByText('cd ./demo')).toBeTruthy()
+  expect(screen.getByText('./gradlew bootRun')).toBeTruthy()
+})
+
+it('quotes the folder and names gradlew.bat by its path on Windows', () => {
+  showNextSteps('1kb')
+  fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
+
+  expect(screen.getByText('cd "1kb"')).toBeTruthy()
+  expect(screen.getByText('.\\gradlew.bat bootRun')).toBeTruthy()
+})
+
+it('gives no commands for a name that cannot go into a shell', () => {
+  showNextSteps("demo';touch pwned;'")
+
+  expect(document.querySelector('.copy-to-clipboard')).toBeNull()
+  expect(screen.queryByText(/touch pwned/)).toBeNull()
+  expect(screen.getByText(messages.commands.unsafe)).toBeTruthy()
+})
+
+it('gives no Windows commands for a name Windows keeps for a device', () => {
+  showNextSteps('con')
+  fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
+
+  expect(document.querySelector('.copy-to-clipboard')).toBeNull()
+  expect(screen.getByText(messages.commands.windowsReserved)).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Unix/Linux/macOS' }))
+
+  expect(screen.getByText('cd ./con')).toBeTruthy()
 })

@@ -7,39 +7,54 @@ import {
   DialogTitle,
   Grid,
 } from '@mui/material'
-import { useStarterForm } from '../../state/store'
+import messages from '../../constants/messages.json'
+import {
+  isShellSafeName,
+  isWindowsReservedName,
+} from '../../micronaut/creators/shellSafety'
 import { OS_WINDOWS, OS_NIX } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
 import OsSelect, { initialOs } from '../OsSelect'
 
+// info.name is the name the archive was generated for, not the form's: the
+// form stays editable while the download runs. The commands follow the rules
+// of Run from Terminal: no command for a name that can't go into a shell or,
+// on Windows, a device name; cd ./name on Unix, as a bare name is looked up
+// in CDPATH first; and on Windows the folder in double quotes, which cmd and
+// PowerShell both take as one argument and which keep PowerShell from reading
+// a name like 1kb as a number, and .\gradlew.bat, as PowerShell runs nothing
+// from the current folder by a bare name.
 const NextSteps = ({ info, theme = 'light', onClose, onStartOver }) => {
-  const { name } = useStarterForm()
+  const { name } = info
   const [os, setOs] = useState(initialOs)
 
-  const unpackCommand = useMemo(() => {
-    const nix = `unzip ${name}.zip`
-    return { action: 'Unzip the archive', cmd: { [OS_NIX]: nix } }
-  }, [name])
+  const note = !isShellSafeName(name)
+    ? messages.commands.unsafe
+    : os === OS_WINDOWS && isWindowsReservedName(name)
+      ? messages.commands.windowsReserved
+      : null
 
-  const cdCommand = useMemo(() => {
-    const cd = `cd ${name}`
-    return {
-      action: 'cd into the project',
-      cmd: {
-        [OS_NIX]: cd,
-        [OS_WINDOWS]: cd,
-      },
-    }
-  }, [name])
-
-  const launchCommand = useMemo(() => {
-    const cmd = { action: 'Run Application!' }
-    cmd.cmd = {
-      [OS_NIX]: './gradlew bootRun',
-      [OS_WINDOWS]: 'gradlew bootRun',
-    }
-    return cmd
-  }, [])
+  const steps = useMemo(
+    () =>
+      [
+        {
+          action: 'Unzip the archive',
+          cmd: { [OS_NIX]: `unzip ${name}.zip` },
+        },
+        {
+          action: 'cd into the project',
+          cmd: { [OS_NIX]: `cd ./${name}`, [OS_WINDOWS]: `cd "${name}"` },
+        },
+        {
+          action: 'Run Application!',
+          cmd: {
+            [OS_NIX]: './gradlew bootRun',
+            [OS_WINDOWS]: '.\\gradlew.bat bootRun',
+          },
+        },
+      ].filter((step) => step.cmd[os]),
+    [name, os]
+  )
 
   return (
     <Dialog
@@ -54,37 +69,21 @@ const NextSteps = ({ info, theme = 'light', onClose, onStartOver }) => {
       <DialogContent>
         <OsSelect value={os} onChange={setOs} />
 
-        <div className="next-steps-wrapper">
-          <h5 className="heading">{unpackCommand.action}</h5>
-          {unpackCommand.cmd[os] && (
-            <Grid container className="next-steps-row">
-              <Grid className="text">{unpackCommand.cmd[os]}</Grid>
-              <Grid className="icon">
-                <CopyToClipboard value={unpackCommand.cmd[os]} />
+        {note ? (
+          <p className="next-steps-note">{note}</p>
+        ) : (
+          steps.map((step) => (
+            <div key={step.action} className="next-steps-wrapper">
+              <h5 className="heading">{step.action}</h5>
+              <Grid container className="next-steps-row">
+                <Grid className="text">{step.cmd[os]}</Grid>
+                <Grid className="icon">
+                  <CopyToClipboard value={step.cmd[os]} />
+                </Grid>
               </Grid>
-            </Grid>
-          )}
-        </div>
-
-        <div className="next-steps-wrapper">
-          <h5 className="heading">cd into the project</h5>
-          <Grid container className="next-steps-row">
-            <Grid className="text">{cdCommand.cmd[os]}</Grid>
-            <Grid className="icon">
-              <CopyToClipboard value={cdCommand.cmd[os]} />
-            </Grid>
-          </Grid>
-        </div>
-
-        <div className="next-steps-wrapper">
-          <h5 className="heading">{launchCommand.action}</h5>
-          <Grid container className="next-steps-row">
-            <Grid className="text">{launchCommand.cmd[os]}</Grid>
-            <Grid className="icon">
-              <CopyToClipboard value={launchCommand.cmd[os]} />
-            </Grid>
-          </Grid>
-        </div>
+            </div>
+          ))
+        )}
 
         <p className="info">
           Once you{"'"}ve gotten your new project started, you can continue your

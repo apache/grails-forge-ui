@@ -137,7 +137,7 @@ export function AppContainer({ initialData, errorHandlers }) {
         try {
           const blob = await sdk.create(payload)
           downloadBlob(blob, `${payload.name}.zip`)
-          setNextStepsInfo({ show: true, type: 'zip' })
+          setNextStepsInfo({ show: true, type: 'zip', name: payload.name })
         } catch (error) {
           errorHandlers.onResponseError(error)
         } finally {

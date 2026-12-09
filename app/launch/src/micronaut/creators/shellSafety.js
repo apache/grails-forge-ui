@@ -14,6 +14,10 @@ const OPTION = /^[A-Za-z0-9_]*$/
 const matches = (pattern, value) =>
   typeof value === 'string' && pattern.test(value)
 
+// Whether a project name can go into a shell command on its own, as the next
+// steps after a download put it
+export const isShellSafeName = (name) => matches(NAME, name)
+
 // Whether every value of the configuration can go into a shell command
 export const isShellSafe = (createCommand) => {
   const { name, type, gorm, servlet, reloading, javaVersion, features } =
