@@ -5,12 +5,16 @@ import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn'
 import { buttonProps, copyToClipboard } from '../../utility'
 
 const CopyToClipboard = ({ value, copiedMessage = 'Copied!', children }) => {
-  const [copied, setCopied] = useState(false)
+  // The value copied last: "Copied!" shows only while it is the one on
+  // screen, not beside another value the button has been given since, such
+  // as the command for the other OS
+  const [copiedValue, setCopiedValue] = useState(null)
+  const copied = copiedValue !== null && copiedValue === value
   const onClick = () => {
-    setCopied(true)
+    setCopiedValue(value)
     copyToClipboard(value)
     setTimeout(() => {
-      setCopied(false)
+      setCopiedValue(null)
     }, 3000)
   }
   const copyClass = ['copied']

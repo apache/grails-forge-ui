@@ -126,6 +126,22 @@ describe('RunCommand', () => {
     expect(screen.queryByText(messages.commands.unsafe)).toBeNull()
   })
 
+  it('does not say Copied! beside a command for the other OS', () => {
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText: vi.fn(() => Promise.resolve()) },
+      configurable: true,
+    })
+    render(<RunCommand open onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Unix/Linux/macOS' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy to clipboard' }))
+
+    expect(document.querySelector('.copied.active')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
+
+    expect(document.querySelector('.copied.active')).toBeNull()
+  })
+
   it('closes from its Close button', () => {
     const onClose = vi.fn()
     render(<RunCommand open onClose={onClose} />)
