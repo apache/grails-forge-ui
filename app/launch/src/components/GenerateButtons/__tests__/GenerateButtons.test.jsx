@@ -1,6 +1,6 @@
 import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CreateCommand } from '../../../micronaut/CreateCommand'
 import GenerateButtons from '../GenerateButtons'
@@ -16,12 +16,25 @@ const createCommand = new CreateCommand(
   'https://latest.grails.org'
 )
 
+const { useCreateCommand } = vi.hoisted(() => ({ useCreateCommand: vi.fn() }))
+
 vi.mock('../../../state/store', () => ({
-  useStarterForm: () => ({ name: 'demo' }),
-  useCreateCommand: () => createCommand,
+  useCreateCommand,
 }))
 
+beforeEach(() => {
+  useCreateCommand.mockReset()
+  useCreateCommand.mockImplementation(() => createCommand)
+})
+
 describe('GenerateButtons', () => {
+  it('builds no command while neither dialog is open', () => {
+    render(<GenerateButtons generateProject={vi.fn()} theme="light" />)
+    fireEvent.click(screen.getByRole('button', { name: /Generate project/ }))
+
+    expect(useCreateCommand).not.toHaveBeenCalled()
+  })
+
   it('opens the one-line run command from the Generate project menu and closes the menu', async () => {
     render(<GenerateButtons generateProject={vi.fn()} theme="light" />)
 

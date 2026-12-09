@@ -92,16 +92,22 @@ const GenerateButtons = ({ disabled, theme, generateProject }) => {
           <ListItemText primary="Commands" />
         </MenuItem>
       </Menu>
-      <RunCommand
-        open={runCommandOpen}
-        onClose={() => setRunCommandOpen(false)}
-        theme={theme}
-      />
-      <OtherCommands
-        open={commandsOpen}
-        onClose={() => setCommandsOpen(false)}
-        theme={theme}
-      />
+      {/* Mounted only while open, as NextSteps is: a mounted dialog would
+          rebuild its commands on every change to the form */}
+      {runCommandOpen && (
+        <RunCommand
+          open
+          onClose={() => setRunCommandOpen(false)}
+          theme={theme}
+        />
+      )}
+      {commandsOpen && (
+        <OtherCommands
+          open
+          onClose={() => setCommandsOpen(false)}
+          theme={theme}
+        />
+      )}
     </>
   )
 }
