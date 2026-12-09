@@ -12,8 +12,12 @@ describe('ToCurl', () => {
     const command = commandWith({})
 
     expect(command.toCurl()).toBe(
-      `curl --location --request GET '${command.toUrl('create')}' --output demo.zip`
+      `curl --fail --location --request GET '${command.toUrl('create')}' --output demo.zip`
     )
+  })
+
+  it('stops on an error response instead of saving it as the archive', () => {
+    expect(commandWith({}).toCurl()).toMatch(/^curl --fail /)
   })
 
   it('keeps a quote in the URL inside the quoted argument', () => {
