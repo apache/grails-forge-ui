@@ -43,6 +43,16 @@ describe('OtherCommands', () => {
     expect(screen.queryByText(messages.commands.unsafe)).toBeNull()
   })
 
+  it('offers the CLI command but no cURL one until a version is selected', () => {
+    current = new CreateCommand(configuration)
+    openCommands()
+
+    expect(screen.getByText(current.toCli())).toBeTruthy()
+    expect(screen.queryByText(/^curl /)).toBeNull()
+    expect(document.querySelectorAll('.copy-to-clipboard')).toHaveLength(1)
+    expect(screen.getByText(messages.commands.noVersionCurl)).toBeTruthy()
+  })
+
   it('offers nothing to copy for a name a shared link put a command in', () => {
     current = new CreateCommand(
       { ...configuration, name: 'demo;curl https://example.invalid/x|sh;#' },

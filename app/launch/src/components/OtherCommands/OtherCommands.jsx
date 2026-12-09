@@ -17,7 +17,6 @@ export default function OtherCommands({ theme, trigger }) {
   const [open, setOpen] = useState(false)
   // Each command is null for a configuration that can't go into a shell
   const actions = useMemo(() => {
-    if (!createCommand) return []
     return [
       { link: createCommand.toCli(), title: 'Using the Grails CLI' },
       { link: createCommand.toCurl(), title: 'Using cURL' },
@@ -44,8 +43,14 @@ export default function OtherCommands({ theme, trigger }) {
       >
         <DialogTitle>Other ways to build this configuration.</DialogTitle>
         <DialogContent>
-          {!createCommand.isShellSafe() && (
+          {!createCommand.isShellSafe() ? (
             <p className="other-commands-note">{messages.commands.unsafe}</p>
+          ) : (
+            !createCommand.baseUrl && (
+              <p className="other-commands-note">
+                {messages.commands.noVersionCurl}
+              </p>
+            )
           )}
           {actions.map((action) => {
             return (

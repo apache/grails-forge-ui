@@ -2,6 +2,7 @@ import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import messages from '../../../constants/messages.json'
 import { CreateCommand } from '../../../micronaut/CreateCommand'
 import RunCommand from '../RunCommand'
 
@@ -114,6 +115,16 @@ describe('RunCommand', () => {
     expect(writeText).toHaveBeenCalledWith(createCommand.toRunCommand('*nix'))
 
     delete window.navigator.clipboard
+  })
+
+  it('asks for a version, not a valid name, until one gives it a Forge to download from', () => {
+    current = new CreateCommand({ ...createCommand })
+    render(<RunCommand open onClose={vi.fn()} />)
+
+    expect(document.querySelector('.copy-to-clipboard')).toBeNull()
+    expect(screen.queryByText(/create\/web/)).toBeNull()
+    expect(screen.getByText(messages.commands.noVersion)).toBeTruthy()
+    expect(screen.queryByText(messages.commands.unsafe)).toBeNull()
   })
 
   it('closes from its Close button', () => {

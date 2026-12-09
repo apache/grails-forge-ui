@@ -22,6 +22,8 @@
         "supportEnded": "ended {{date}}"
     },
     "commands": {
+        "noVersion": "Select a Grails version to get a command.",
+        "noVersionCurl": "Select a Grails version to get the cURL command.",
         "unsafe": "This configuration has a name, package, option or feature that can't go safely into a shell command, so there is no command for it."
     }
 }

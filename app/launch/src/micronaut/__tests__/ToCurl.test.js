@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { commandWith, unsafeConfigurations } from './configurations'
+import { CreateCommand } from '../CreateCommand'
+import {
+  commandWith,
+  configuration,
+  unsafeConfigurations,
+} from './configurations'
 
 describe('ToCurl', () => {
   it('downloads the archive Download Zip does', () => {
@@ -15,6 +20,11 @@ describe('ToCurl', () => {
     expect(commandWith({}, "https://forge.example/it's").toCurl()).toContain(
       `'https://forge.example/it'\\''s/create/`
     )
+  })
+
+  it('gets no command until a version gives it a Forge to download from', () => {
+    expect(new CreateCommand(configuration).toCurl()).toBeNull()
+    expect(new CreateCommand(configuration, '').toCurl()).toBeNull()
   })
 
   it('treats missing features as none', () => {

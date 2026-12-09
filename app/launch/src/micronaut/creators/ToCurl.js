@@ -1,10 +1,11 @@
 import { isShellSafe, posixQuote } from './shellSafety'
 
-// The cURL line for the Commands dialog, or null when the configuration holds
-// a value that cannot go safely into a shell command
+// The cURL line for the Commands dialog, or null when there is no Forge to
+// download from (no version selected yet) or the configuration holds a value
+// that cannot go safely into a shell command
 export default class ToCurl {
   static make(createCommand) {
-    if (!isShellSafe(createCommand)) {
+    if (!createCommand.baseUrl || !isShellSafe(createCommand)) {
       return null
     }
     const { name } = createCommand

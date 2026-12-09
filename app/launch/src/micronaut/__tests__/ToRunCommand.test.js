@@ -67,6 +67,15 @@ describe('ToRunCommand', () => {
     ])
   })
 
+  it('gets no command until a version gives it a Forge to download from', () => {
+    ;['', undefined].forEach((base) => {
+      const noHost = new CreateCommand(configuration, base)
+
+      expect(noHost.toRunCommand(OS_NIX)).toBeNull()
+      expect(noHost.toRunCommand(OS_WINDOWS)).toBeNull()
+    })
+  })
+
   describe('a configuration seeded from a shared link', () => {
     Object.entries(unsafeConfigurations).forEach(([label, overrides]) => {
       it(`gets no command for ${label}`, () => {

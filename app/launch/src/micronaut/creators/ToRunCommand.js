@@ -2,14 +2,15 @@ import { OS_WINDOWS } from '../../utility'
 import { isShellSafe, posixQuote, powerShellQuote } from './shellSafety'
 
 // One line that downloads the project, unzips it and starts it, or null when
-// the configuration holds a value Forge would not generate a project for.
+// there is no Forge to download it from (no version selected yet) or the
+// configuration holds a value Forge would not generate a project for.
 // curl -f stops the line on an error response instead of saving it as the
 // archive. Once checked, the name needs no quoting in a POSIX shell, but
 // PowerShell reads an argument such as 1kb or 0x10 as a number (cd 1kb goes to
 // 1024), so there the archive and the folder are quoted.
 export default class ToRunCommand {
   static make(createCommand, os) {
-    if (!isShellSafe(createCommand)) {
+    if (!createCommand.baseUrl || !isShellSafe(createCommand)) {
       return null
     }
     const { name } = createCommand

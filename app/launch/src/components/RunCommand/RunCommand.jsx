@@ -17,9 +17,9 @@ export default function RunCommand({ open, onClose, theme }) {
   const createCommand = useCreateCommand()
   const [os, setOs] = useState(() => guessOs() || OS_NIX)
 
-  const command = createCommand ? createCommand.toRunCommand(os) : null
-  const name = createCommand ? createCommand.name : ''
-  const jdk = createCommand?.javaVersion?.replace('JDK_', '')
+  const command = createCommand.toRunCommand(os)
+  const { name, baseUrl } = createCommand
+  const jdk = createCommand.javaVersion?.replace('JDK_', '')
 
   return (
     <Dialog
@@ -66,7 +66,9 @@ export default function RunCommand({ open, onClose, theme }) {
               </p>
             </>
           ) : (
-            <p className="run-command-note">{messages.commands.unsafe}</p>
+            <p className="run-command-note">
+              {baseUrl ? messages.commands.unsafe : messages.commands.noVersion}
+            </p>
           )}
         </div>
       </DialogContent>
