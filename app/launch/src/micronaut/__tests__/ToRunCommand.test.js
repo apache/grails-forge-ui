@@ -75,6 +75,14 @@ describe('ToRunCommand', () => {
       })
     })
 
+    it('treats missing features as none', () => {
+      ;[undefined, null].forEach((features) => {
+        expect(commandWith({ features }).toRunCommand(OS_NIX)).toBe(
+          commandWith({ features: {} }).toRunCommand(OS_NIX)
+        )
+      })
+    })
+
     it('still gets a command for every value Forge accepts', () => {
       const accepted = commandWith({
         name: 'My_App-2',

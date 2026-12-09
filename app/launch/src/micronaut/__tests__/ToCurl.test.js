@@ -17,6 +17,14 @@ describe('ToCurl', () => {
     )
   })
 
+  it('treats missing features as none', () => {
+    ;[undefined, null].forEach((features) => {
+      expect(commandWith({ features }).toCurl()).toBe(
+        commandWith({ features: {} }).toCurl()
+      )
+    })
+  })
+
   describe('a configuration seeded from a shared link', () => {
     Object.entries(unsafeConfigurations).forEach(([label, overrides]) => {
       it(`gets no command for ${label}`, () => {

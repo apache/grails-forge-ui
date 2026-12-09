@@ -9,6 +9,14 @@ describe('ToCli', () => {
     )
   })
 
+  it('treats missing features as none', () => {
+    ;[undefined, null].forEach((features) => {
+      expect(commandWith({ features }).toCli()).toBe(
+        commandWith({ features: {} }).toCli()
+      )
+    })
+  })
+
   describe('a configuration seeded from a shared link', () => {
     Object.entries(unsafeConfigurations).forEach(([label, overrides]) => {
       it(`gets no command for ${label}`, () => {

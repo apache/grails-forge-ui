@@ -32,6 +32,8 @@ export const unsafeConfigurations = {
     features: { "x';touch pwned;'": {} },
   },
   'an option that ends the quote': { gorm: "MONGODB';touch pwned;'" },
+  'an empty type, as ?type= leaves it': { type: '' },
+  'no type': { type: undefined },
   'an empty name': { name: '' },
   'a name that unzip and cd would read as an option': { name: '-app' },
   'a name of the current folder': { name: '.' },

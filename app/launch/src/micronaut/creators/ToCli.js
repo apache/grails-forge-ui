@@ -16,7 +16,7 @@ function deriveCommand(type) {
 }
 
 function buildFeaturesArgs(features) {
-  const entries = Object.keys(features)
+  const entries = Object.keys(features || {})
   if (entries.length) {
     return `${entries.join(',')}`
   }

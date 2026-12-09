@@ -6,6 +6,7 @@
 const NAME = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/
 const PACKAGE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/
 const FEATURE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+const TYPE = /^[A-Za-z0-9_]+$/
 const OPTION = /^[A-Za-z0-9_]*$/
 
 // Whether every value of the configuration can go into a shell command
@@ -15,7 +16,9 @@ export const isShellSafe = (createCommand) => {
   return (
     NAME.test(name || '') &&
     PACKAGE.test(createCommand.package || '') &&
-    [type, gorm, servlet, reloading, javaVersion].every((option) =>
+    // The type is part of the URL's path; an option left empty is left out
+    TYPE.test(type || '') &&
+    [gorm, servlet, reloading, javaVersion].every((option) =>
       OPTION.test(option || '')
     ) &&
     Object.keys(features || {}).every((feature) => FEATURE.test(feature))
