@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import messages from '../../../constants/messages.json'
@@ -132,7 +132,7 @@ describe('RunCommand', () => {
     expect(screen.queryByText(messages.commands.unsafe)).toBeNull()
   })
 
-  it('does not say Copied! beside a command for the other OS', () => {
+  it('does not say Copied! beside a command for the other OS', async () => {
     Object.defineProperty(window.navigator, 'clipboard', {
       value: { writeText: vi.fn(() => Promise.resolve()) },
       configurable: true,
@@ -141,7 +141,9 @@ describe('RunCommand', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unix/Linux/macOS' }))
     fireEvent.click(screen.getByRole('button', { name: 'Copy to clipboard' }))
 
-    expect(document.querySelector('.copied.active')).toBeTruthy()
+    await waitFor(() =>
+      expect(document.querySelector('.copied.active')).toBeTruthy()
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
 

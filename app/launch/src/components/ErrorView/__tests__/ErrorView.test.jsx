@@ -30,3 +30,24 @@ it('copies the error details with a native button, which the keyboard reaches', 
   fireEvent.click(copy)
   expect(writeText).toHaveBeenCalledWith('the details')
 })
+
+it('says the copy failed when the browser denies the clipboard', async () => {
+  Object.defineProperty(window.navigator, 'clipboard', {
+    value: { writeText: vi.fn(() => Promise.reject(new Error('denied'))) },
+    configurable: true,
+  })
+  render(
+    <ErrorView
+      hasError
+      message="Something went wrong"
+      severity="error"
+      clipboard={{ message: 'Copy the details', text: 'the details' }}
+      onClose={vi.fn()}
+    />
+  )
+  fireEvent.click(screen.getByRole('button', { name: /Copy the details/ }))
+
+  expect(
+    await screen.findByRole('button', { name: /Copy failed/ })
+  ).toBeTruthy()
+})

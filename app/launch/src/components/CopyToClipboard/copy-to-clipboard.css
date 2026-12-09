@@ -17,3 +17,7 @@
 .copy-to-clipboard .copied.active {
   opacity: 1;
 }
+
+.copy-to-clipboard .copied.failed {
+  background: var(--theme-danger);
+}

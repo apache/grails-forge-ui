@@ -1,6 +1,7 @@
 // ErrorView.js
 import React, { useState } from 'react'
 import AssignmentIcon from '@mui/icons-material/Assignment'
+import AssignmentLateIcon from '@mui/icons-material/AssignmentLate'
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn'
 import { Alert, Avatar, Snackbar } from '@mui/material'
 
@@ -18,12 +19,20 @@ const ErrorView = ({
 }) => {
   const [closing, setClosing] = useState(false)
   const open = Boolean(message && hasError && !closing)
-  const [copied, setCopied] = useState(false)
+  // null until a copy has answered, then whether it put the text there
+  const [copied, setCopied] = useState(null)
   const copy = () => {
-    setCopied(true)
-    copyToClipboard(clipboard.text)
+    copyToClipboard(clipboard.text).then(
+      () => setCopied(true),
+      () => setCopied(false)
+    )
   }
-  const ClipBoardIcon = copied ? AssignmentTurnedInIcon : AssignmentIcon
+  const ClipBoardIcon =
+    copied === true
+      ? AssignmentTurnedInIcon
+      : copied === false
+        ? AssignmentLateIcon
+        : AssignmentIcon
 
   const handleClose = () => {
     setClosing(true)
@@ -64,7 +73,7 @@ const ErrorView = ({
             className="plain-button pt-2 clipboard"
             onClick={() => copy()}
           >
-            {clipboard.message}
+            {copied === false ? 'Copy failed' : clipboard.message}
             <ClipBoardIcon />
           </button>
         )}

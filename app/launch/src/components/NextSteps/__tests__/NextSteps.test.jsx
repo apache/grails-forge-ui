@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
 import NextSteps from '../NextSteps'
@@ -43,7 +43,7 @@ it('switches the shell with native buttons, which the keyboard reaches', () => {
   expect(screen.queryByText('./gradlew bootRun')).toBeNull()
 })
 
-it('does not say Copied! beside the run command for the other OS', () => {
+it('does not say Copied! beside the run command for the other OS', async () => {
   Object.defineProperty(window.navigator, 'clipboard', {
     value: { writeText: vi.fn(() => Promise.resolve()) },
     configurable: true,
@@ -59,7 +59,7 @@ it('does not say Copied! beside the run command for the other OS', () => {
   const run = screen.getByText('./gradlew bootRun').closest('.next-steps-row')
   fireEvent.click(run.querySelector('.copy-to-clipboard'))
 
-  expect(run.querySelector('.copied.active')).toBeTruthy()
+  await waitFor(() => expect(run.querySelector('.copied.active')).toBeTruthy())
 
   fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
 
