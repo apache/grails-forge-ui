@@ -67,9 +67,9 @@ export default function RunCommand({ open, onClose, theme }) {
             </>
           ) : (
             <p className="run-command-note">
-              Use a name that starts with a letter and has only letters, digits,
-              - and _, and a package of Java identifiers, to get a command for
-              this project.
+              This configuration has a name, package, option or feature that
+              can&apos;t go safely into a shell command, so there is no command
+              for it.
             </p>
           )}
         </div>

@@ -65,8 +65,20 @@ describe('RunCommand', () => {
     expect(document.querySelector('.copy-to-clipboard')).toBeNull()
     expect(screen.queryByText(/touch pwned/)).toBeNull()
     expect(
-      screen.getByText(/Use a name that starts with a letter/)
+      screen.getByText(/can't go safely into a shell command/)
     ).toBeTruthy()
+  })
+
+  it('says why there is no command when a feature is what is unsafe, not only the name', () => {
+    current = new CreateCommand(
+      { ...createCommand, features: { "x';touch pwned;'": {} } },
+      'https://latest.grails.org'
+    )
+    render(<RunCommand open onClose={vi.fn()} />)
+
+    expect(document.querySelector('.copy-to-clipboard')).toBeNull()
+    expect(screen.getByText(/name, package, option or feature/)).toBeTruthy()
+    expect(screen.queryByText(/Use a name/)).toBeNull()
   })
 
   it('closes from its Close button', () => {
