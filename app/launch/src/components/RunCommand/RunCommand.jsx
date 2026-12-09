@@ -10,12 +10,13 @@ import {
 
 import messages from '../../constants/messages.json'
 import { useCreateCommand } from '../../state/store'
-import { buttonProps, guessOs, osOpts, OS_NIX, OS_WINDOWS } from '../../utility'
+import { OS_WINDOWS } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
+import OsSelect, { initialOs } from '../OsSelect'
 
 export default function RunCommand({ open, onClose, theme }) {
   const createCommand = useCreateCommand()
-  const [os, setOs] = useState(() => guessOs() || OS_NIX)
+  const [os, setOs] = useState(initialOs)
 
   const command = createCommand.toRunCommand(os)
   const { name, baseUrl } = createCommand
@@ -32,21 +33,7 @@ export default function RunCommand({ open, onClose, theme }) {
     >
       <DialogTitle>Run it from your terminal</DialogTitle>
       <DialogContent>
-        <div className="os-select-opt-row">
-          {osOpts.map((anOs) => (
-            <div key={anOs.value} className="os-select-opt-col">
-              <span
-                className={['os-select', anOs.value === os && 'active']
-                  .filter(Boolean)
-                  .join(' ')}
-                aria-pressed={anOs.value === os}
-                {...buttonProps(() => setOs(anOs.value))}
-              >
-                {anOs.label}
-              </span>
-            </div>
-          ))}
-        </div>
+        <OsSelect value={os} onChange={setOs} />
 
         <div className="next-steps-wrapper">
           {command ? (

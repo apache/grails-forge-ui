@@ -8,23 +8,13 @@ import {
   Grid,
 } from '@mui/material'
 import { useStarterForm } from '../../state/store'
-import { buttonProps, guessOs, osOpts, OS_WINDOWS, OS_NIX } from '../../utility'
+import { OS_WINDOWS, OS_NIX } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
-
-const guessedOs = guessOs()
-const sortedOsOpts = osOpts.sort((a, b) => {
-  return a.value === guessedOs
-    ? -1
-    : b.value === guessedOs
-    ? 0
-    : a.value > b.value
-    ? 0
-    : -1
-})
+import OsSelect, { initialOs } from '../OsSelect'
 
 const NextSteps = ({ info, theme = 'light', onClose, onStartOver }) => {
   const { name } = useStarterForm()
-  const [os, setOs] = useState(guessedOs)
+  const [os, setOs] = useState(initialOs)
 
   const unpackCommand = useMemo(() => {
     const nix = `unzip ${name}.zip`
@@ -62,18 +52,7 @@ const NextSteps = ({ info, theme = 'light', onClose, onStartOver }) => {
     >
       <DialogTitle>Your Grails app is ready for takeoff.</DialogTitle>
       <DialogContent>
-        <div className="os-select-opt-row">
-          {sortedOsOpts.map((anOs) => (
-            <div key={anOs.value} className="os-select-opt-col">
-              <span
-                className={['os-select', anOs.value === os && 'active'].join(' ')}
-                {...buttonProps(() => setOs(anOs.value))}
-              >
-                {anOs.label}
-              </span>
-            </div>
-          ))}
-        </div>
+        <OsSelect value={os} onChange={setOs} />
 
         <div className="next-steps-wrapper">
           <h5 className="heading">{unpackCommand.action}</h5>
