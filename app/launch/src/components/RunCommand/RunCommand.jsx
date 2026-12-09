@@ -47,7 +47,11 @@ export default function RunCommand({ open, onClose, theme, os, onOsChange }) {
               </Grid>
               <p className="run-command-note">
                 {os === OS_WINDOWS && 'Paste it into PowerShell. '}
-                It downloads the project into <code>{name}</code> and starts it.
+                It downloads the project into a new folder, <code>{name}</code>,
+                and starts it; it stops if that folder is already there.
+                {/* A generated project has no settings.gradle, so inside
+                    another build Gradle would take that build's */}
+                {' Run it outside any other Gradle build.'}
                 {/* Not "or newer": the project's Gradle has a highest JDK */}
                 {jdk && ` Use JDK ${jdk}, the Java version selected for it.`}
               </p>

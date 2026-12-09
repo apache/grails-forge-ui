@@ -51,6 +51,12 @@ describe('RunCommand', () => {
       screen.getByText(/Use JDK 25, the Java version selected for it\./)
     ).toBeTruthy()
     expect(screen.queryByText(/or newer/)).toBeNull()
+    expect(
+      screen.getByText(/it stops if that folder is already there\./)
+    ).toBeTruthy()
+    expect(
+      screen.getByText(/Run it outside any other Gradle build\./)
+    ).toBeTruthy()
   })
 
   it('switches to the PowerShell command for Windows', () => {
