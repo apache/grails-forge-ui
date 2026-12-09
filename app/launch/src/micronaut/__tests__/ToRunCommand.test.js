@@ -25,8 +25,12 @@ const commandWith = (overrides, base = baseUrl) =>
 describe('ToRunCommand', () => {
   it('downloads, unzips and starts the project in one line on Unix, Linux and macOS', () => {
     expect(command.toRunCommand(OS_NIX)).toBe(
-      `curl -fsSLo demo.zip '${url}' && unzip -q demo.zip && cd demo && ./gradlew bootRun`
+      `curl -fsSLo demo.zip '${url}' && unzip -q demo.zip && cd ./demo && ./gradlew bootRun`
     )
+  })
+
+  it('enters the project by its path, so CDPATH cannot send cd elsewhere', () => {
+    expect(command.toRunCommand(OS_NIX)).toContain(' && cd ./demo && ')
   })
 
   it('downloads the same archive the Download Zip button does', () => {
@@ -97,13 +101,13 @@ describe('ToRunCommand', () => {
         features: { 'spring-boot-starter-security': {}, 'views-json': {} },
       })
 
-      expect(accepted.toRunCommand(OS_NIX)).toContain('cd My_App-2 &&')
+      expect(accepted.toRunCommand(OS_NIX)).toContain('cd ./My_App-2 &&')
     })
 
     it('gets a command for a name starting with a digit or _, as Forge allows', () => {
       ;['1app', '_app'].forEach((name) => {
         expect(commandWith({ name }).toRunCommand(OS_NIX)).toContain(
-          `unzip -q ${name}.zip && cd ${name} &&`
+          `unzip -q ${name}.zip && cd ./${name} &&`
         )
         expect(commandWith({ name }).toRunCommand(OS_WINDOWS)).toContain(
           `Expand-Archive -ErrorAction Stop '${name}.zip' .; if ($?) { cd '${name}';`
