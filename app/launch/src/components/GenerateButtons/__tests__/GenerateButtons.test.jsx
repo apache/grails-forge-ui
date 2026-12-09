@@ -27,6 +27,11 @@ beforeEach(() => {
   useCreateCommand.mockImplementation(() => createCommand)
 })
 
+// The menu unmounts once closed. hidden: true, because an open dialog has
+// the menu aria-hidden, which a default query would read as gone.
+const menuClosed = () =>
+  waitFor(() => expect(screen.queryByRole('menu', { hidden: true })).toBeNull())
+
 describe('GenerateButtons', () => {
   it('builds no command while neither dialog is open', () => {
     render(<GenerateButtons generateProject={vi.fn()} theme="light" />)
@@ -42,11 +47,19 @@ describe('GenerateButtons', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /Run from Terminal/ }))
 
     expect(screen.getByText('Run it from your terminal')).toBeTruthy()
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('menuitem', { name: /Download Zip/ })
-      ).toBeNull()
-    )
+    await menuClosed()
+  })
+
+  it('opens Commands from the Generate project menu and closes the menu', async () => {
+    render(<GenerateButtons generateProject={vi.fn()} theme="light" />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Generate project/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /Commands/ }))
+
+    expect(
+      screen.getByText('Other ways to build this configuration.')
+    ).toBeTruthy()
+    await menuClosed()
   })
 
   it('keeps the Commands dialog open when Tab moves between its buttons', async () => {
@@ -61,11 +74,7 @@ describe('GenerateButtons', () => {
       }
     )
 
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('menuitem', { name: /Download Zip/ })
-      ).toBeNull()
-    )
+    await menuClosed()
     expect(
       screen.getByText('Other ways to build this configuration.')
     ).toBeTruthy()

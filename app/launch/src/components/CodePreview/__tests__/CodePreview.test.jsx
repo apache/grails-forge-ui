@@ -1,5 +1,5 @@
 import React, { createRef } from 'react'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import CodePreview from '../CodePreview'
@@ -31,10 +31,20 @@ describe('CodePreview', () => {
     expect(linkBlock.hasAttribute('inert')).toBe(false)
   })
 
-  it('takes the faded-out link out of reach while the file has no content', async () => {
-    const linkBlock = await preview('empty.txt')
+  it('takes the link out of reach when an empty file is chosen, and back for one with content', async () => {
+    const linkBlock = await preview('README.md')
 
+    expect(linkBlock.hasAttribute('inert')).toBe(false)
+
+    fireEvent.click(screen.getByText('empty.txt'))
+
+    expect(screen.getByText('This file has no content.')).toBeTruthy()
     expect(linkBlock.className).toBe('hidden')
     expect(linkBlock.hasAttribute('inert')).toBe(true)
+
+    fireEvent.click(screen.getByText('README.md'))
+
+    expect(linkBlock.className).toBe('')
+    expect(linkBlock.hasAttribute('inert')).toBe(false)
   })
 })
