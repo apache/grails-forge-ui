@@ -25,7 +25,14 @@ const commandWith = (overrides, base = baseUrl) =>
 describe('ToRunCommand', () => {
   it('downloads, unzips and starts the project in one line on Unix, Linux and macOS', () => {
     expect(command.toRunCommand(OS_NIX)).toBe(
-      `curl -fsSLo demo.zip '${url}' && unzip -q demo.zip && cd ./demo && ./gradlew bootRun`
+      `curl -fsSLo demo.zip '${url}' && mkdir demo && unzip -q demo.zip && cd ./demo && ./gradlew bootRun`
+    )
+  })
+
+  it('stops the Unix line on a folder left by an earlier run', () => {
+    // unzip asks before replacing a file and exits 0 when told no
+    expect(command.toRunCommand(OS_NIX)).toContain(
+      ' && mkdir demo && unzip -q demo.zip && '
     )
   })
 
@@ -107,7 +114,7 @@ describe('ToRunCommand', () => {
     it('gets a command for a name starting with a digit or _, as Forge allows', () => {
       ;['1app', '_app'].forEach((name) => {
         expect(commandWith({ name }).toRunCommand(OS_NIX)).toContain(
-          `unzip -q ${name}.zip && cd ./${name} &&`
+          `mkdir ${name} && unzip -q ${name}.zip && cd ./${name} &&`
         )
         expect(commandWith({ name }).toRunCommand(OS_WINDOWS)).toContain(
           `Expand-Archive -ErrorAction Stop '${name}.zip' .; if ($?) { cd '${name}';`

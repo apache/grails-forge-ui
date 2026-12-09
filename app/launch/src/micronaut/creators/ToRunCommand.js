@@ -56,8 +56,10 @@ export default class ToRunCommand {
       // makes that stop the line instead of starting the old project.
       return `curl.exe -fsSLo ${psZip} ${powerShellQuote(url)}; if ($?) { Expand-Archive -ErrorAction Stop ${psZip} .; if ($?) { cd ${psName}; if ($?) { .\\gradlew.bat bootRun } } }`
     }
-    // cd ./name, because a bare name is looked up in CDPATH before the
-    // current folder and could enter another project
-    return `curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && cd ./${name} && ./gradlew bootRun`
+    // mkdir stops the line on a folder left by an earlier run: unzip would ask
+    // before replacing its files and exit 0 when told no, starting the old
+    // project. cd ./name, because a bare name is looked up in CDPATH before
+    // the current folder and could enter another project.
+    return `curl -fsSLo ${zip} ${posixQuote(url)} && mkdir ${name} && unzip -q ${zip} && cd ./${name} && ./gradlew bootRun`
   }
 }
