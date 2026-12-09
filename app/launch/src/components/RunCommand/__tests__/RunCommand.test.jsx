@@ -25,6 +25,7 @@ vi.mock('../../../state/store', () => ({
 
 afterEach(() => {
   current = createCommand
+  delete window.navigator.clipboard
 })
 
 describe('RunCommand', () => {
@@ -113,8 +114,6 @@ describe('RunCommand', () => {
       }
     )
     expect(writeText).toHaveBeenCalledWith(createCommand.toRunCommand('*nix'))
-
-    delete window.navigator.clipboard
   })
 
   it('asks for a version, not a valid name, until one gives it a Forge to download from', () => {
