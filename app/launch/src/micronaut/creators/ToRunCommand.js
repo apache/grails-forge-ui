@@ -3,7 +3,9 @@ import { OS_WINDOWS } from '../../utility'
 // The form can be seeded from a shared link, so nothing reaches a command a
 // visitor pastes into a shell unless it is a value Forge itself would accept:
 // these match the application names, packages and options Forge generates.
-const NAME = /^[A-Za-z][A-Za-z0-9_-]*$/
+// Forge takes letters, digits, _ and - in a name; one starting with - would be
+// read as an option by unzip and cd, so it gets no command.
+const NAME = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/
 const PACKAGE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/
 const FEATURE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const OPTION = /^[A-Za-z0-9_]*$/
@@ -30,7 +32,9 @@ const powerShellQuote = (value) => `'${value.replace(/'/g, `''`)}'`
 // One line that downloads the project, unzips it and starts it, or null when
 // the configuration holds a value Forge would not generate a project for.
 // curl -f stops the line on an error response instead of saving it as the
-// archive. The name needs no quoting once it has been checked.
+// archive. Once checked, the name needs no quoting in a POSIX shell, but
+// PowerShell reads an argument such as 1kb or 0x10 as a number (cd 1kb goes to
+// 1024), so there the archive and the folder are quoted.
 export default class ToRunCommand {
   static make(createCommand, os) {
     if (!isSafe(createCommand)) {
@@ -41,12 +45,13 @@ export default class ToRunCommand {
     const zip = `${name}.zip`
 
     if (os === OS_WINDOWS) {
+      const [psZip, psName] = [zip, name].map(powerShellQuote)
       // PowerShell, the default Windows shell. Windows PowerShell 5.1 has no &&,
       // so each step runs only if ($?) says the one before it succeeded: a ;
       // alone would start gradlew.bat in the current folder after a failed cd.
       // curl.exe ships with Windows 10 and later, Expand-Archive with
       // PowerShell 5, and unlike tar it is not shadowed by another one in PATH.
-      return `curl.exe -fsSLo ${zip} ${powerShellQuote(url)}; if ($?) { Expand-Archive ${zip} .; if ($?) { cd ${name}; if ($?) { .\\gradlew.bat bootRun } } }`
+      return `curl.exe -fsSLo ${psZip} ${powerShellQuote(url)}; if ($?) { Expand-Archive ${psZip} .; if ($?) { cd ${psName}; if ($?) { .\\gradlew.bat bootRun } } }`
     }
     return `curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && cd ${name} && ./gradlew bootRun`
   }

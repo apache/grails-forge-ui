@@ -39,7 +39,7 @@ describe('ToRunCommand', () => {
     const windows = command.toRunCommand(OS_WINDOWS)
 
     expect(windows).toBe(
-      `curl.exe -fsSLo demo.zip '${url}'; if ($?) { Expand-Archive demo.zip .; if ($?) { cd demo; if ($?) { .\\gradlew.bat bootRun } } }`
+      `curl.exe -fsSLo 'demo.zip' '${url}'; if ($?) { Expand-Archive 'demo.zip' .; if ($?) { cd 'demo'; if ($?) { .\\gradlew.bat bootRun } } }`
     )
     expect(windows).not.toContain('&&')
   })
@@ -71,6 +71,9 @@ describe('ToRunCommand', () => {
       },
       'an option that ends the quote': { gorm: "MONGODB';touch pwned;'" },
       'an empty name': { name: '' },
+      'a name that unzip and cd would read as an option': { name: '-app' },
+      'a name of the current folder': { name: '.' },
+      'a name of the parent folder': { name: '..' },
     }
 
     Object.entries(attacks).forEach(([label, overrides]) => {
@@ -88,6 +91,27 @@ describe('ToRunCommand', () => {
       })
 
       expect(accepted.toRunCommand(OS_NIX)).toContain('cd My_App-2 &&')
+    })
+
+    it('gets a command for a name starting with a digit or _, as Forge allows', () => {
+      ;['1app', '_app'].forEach((name) => {
+        expect(commandWith({ name }).toRunCommand(OS_NIX)).toContain(
+          `unzip -q ${name}.zip && cd ${name} &&`
+        )
+        expect(commandWith({ name }).toRunCommand(OS_WINDOWS)).toContain(
+          `Expand-Archive '${name}.zip' .; if ($?) { cd '${name}';`
+        )
+      })
+    })
+
+    it('quotes the archive and folder for PowerShell, which reads 0x10 or 1kb as a number', () => {
+      ;['0x10', '1kb', '1e3'].forEach((name) => {
+        const windows = commandWith({ name }).toRunCommand(OS_WINDOWS)
+
+        expect(windows).toContain(`curl.exe -fsSLo '${name}.zip' `)
+        expect(windows).toContain(`Expand-Archive '${name}.zip' .;`)
+        expect(windows).toContain(`cd '${name}';`)
+      })
     })
   })
 
