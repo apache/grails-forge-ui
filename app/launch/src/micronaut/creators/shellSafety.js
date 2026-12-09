@@ -1,0 +1,29 @@
+// The form can be seeded from a shared link, so nothing reaches a command a
+// visitor pastes into a shell unless it is a value Forge itself would accept:
+// these match the application names, packages and options Forge generates.
+// Forge takes letters, digits, _ and - in a name; one starting with - would be
+// read as an option by unzip and cd, so it gets no command.
+const NAME = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/
+const PACKAGE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/
+const FEATURE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+const OPTION = /^[A-Za-z0-9_]*$/
+
+// Whether every value of the configuration can go into a shell command
+export const isShellSafe = (createCommand) => {
+  const { name, type, gorm, servlet, reloading, javaVersion, features } =
+    createCommand
+  return (
+    NAME.test(name || '') &&
+    PACKAGE.test(createCommand.package || '') &&
+    [type, gorm, servlet, reloading, javaVersion].every((option) =>
+      OPTION.test(option || '')
+    ) &&
+    Object.keys(features || {}).every((feature) => FEATURE.test(feature))
+  )
+}
+
+// POSIX shells: nothing inside single quotes is special but the quote itself
+export const posixQuote = (value) => `'${value.replace(/'/g, `'\\''`)}'`
+
+// PowerShell: single-quoted strings expand nothing, and '' is a literal quote
+export const powerShellQuote = (value) => `'${value.replace(/'/g, `''`)}'`

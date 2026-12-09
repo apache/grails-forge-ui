@@ -8,6 +8,7 @@ import {
   Grid,
 } from '@mui/material'
 
+import messages from '../../constants/messages.json'
 import { useCreateCommand } from '../../state/store'
 import { buttonProps, guessOs, osOpts, OS_NIX, OS_WINDOWS } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
@@ -65,11 +66,7 @@ export default function RunCommand({ open, onClose, theme }) {
               </p>
             </>
           ) : (
-            <p className="run-command-note">
-              This configuration has a name, package, option or feature that
-              can&apos;t go safely into a shell command, so there is no command
-              for it.
-            </p>
+            <p className="run-command-note">{messages.commands.unsafe}</p>
           )}
         </div>
       </DialogContent>

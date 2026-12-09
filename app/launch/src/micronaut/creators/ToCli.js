@@ -1,3 +1,5 @@
+import { isShellSafe } from './shellSafety'
+
 function deriveCommand(type) {
   switch (type) {
     case 'WEB':
@@ -20,8 +22,13 @@ function buildFeaturesArgs(features) {
   }
 }
 
+// The Grails Forge CLI line for the Commands dialog, or null when the
+// configuration holds a value that cannot go safely into a shell command
 export default class ToCli {
   static make(createCommand) {
+    if (!isShellSafe(createCommand)) {
+      return null
+    }
     const { gorm, servlet, reloading, javaVersion } = createCommand
     const jdk = javaVersion ? javaVersion.replace('JDK_', '') : null
     const command = deriveCommand(createCommand.type)

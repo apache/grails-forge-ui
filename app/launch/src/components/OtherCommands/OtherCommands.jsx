@@ -8,18 +8,20 @@ import {
   DialogTitle,
   Grid,
 } from '@mui/material'
+import messages from '../../constants/messages.json'
 import { useCreateCommand } from '../../state/store'
 import CopyToClipboard from '../CopyToClipboard'
 
 export default function OtherCommands({ theme, trigger }) {
   const createCommand = useCreateCommand()
   const [open, setOpen] = useState(false)
+  // Each command is null for a configuration that can't go into a shell
   const actions = useMemo(() => {
     if (!createCommand) return []
     return [
       { link: createCommand.toCli(), title: 'Using the Grails CLI' },
       { link: createCommand.toCurl(), title: 'Using cURL' },
-    ]
+    ].filter((action) => action.link)
   }, [createCommand])
 
   const handleOpen = () => setOpen(true)
@@ -42,6 +44,9 @@ export default function OtherCommands({ theme, trigger }) {
       >
         <DialogTitle>Other ways to build this configuration.</DialogTitle>
         <DialogContent>
+          {!createCommand.isShellSafe() && (
+            <p className="other-commands-note">{messages.commands.unsafe}</p>
+          )}
           {actions.map((action) => {
             return (
               <div key={action.link} className="next-steps-wrapper">
@@ -57,9 +62,7 @@ export default function OtherCommands({ theme, trigger }) {
           })}
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleClose}>
-            Close
-          </Button>
+          <Button onClick={handleClose}>Close</Button>
         </DialogActions>
       </Dialog>
     </>

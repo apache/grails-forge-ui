@@ -20,5 +20,8 @@
         "unsupportedGroup": "Unsupported Versions ({{count}})",
         "unsupportedGroupMore": "Unsupported Versions ({{count}} more)",
         "supportEnded": "ended {{date}}"
+    },
+    "commands": {
+        "unsafe": "This configuration has a name, package, option or feature that can't go safely into a shell command, so there is no command for it."
     }
 }

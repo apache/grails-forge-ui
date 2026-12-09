@@ -6,3 +6,9 @@
   display: flex;
   flex-direction: column;
 }
+
+.other-configuration p.other-commands-note {
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}

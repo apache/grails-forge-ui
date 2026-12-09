@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest'
+
+import { commandWith, unsafeConfigurations } from './configurations'
+
+describe('ToCurl', () => {
+  it('downloads the archive Download Zip does', () => {
+    const command = commandWith({})
+
+    expect(command.toCurl()).toBe(
+      `curl --location --request GET '${command.toUrl('create')}' --output demo.zip`
+    )
+  })
+
+  it('keeps a quote in the URL inside the quoted argument', () => {
+    expect(commandWith({}, "https://forge.example/it's").toCurl()).toContain(
+      `'https://forge.example/it'\\''s/create/`
+    )
+  })
+
+  describe('a configuration seeded from a shared link', () => {
+    Object.entries(unsafeConfigurations).forEach(([label, overrides]) => {
+      it(`gets no command for ${label}`, () => {
+        expect(commandWith(overrides).toCurl()).toBeNull()
+      })
+    })
+  })
+})

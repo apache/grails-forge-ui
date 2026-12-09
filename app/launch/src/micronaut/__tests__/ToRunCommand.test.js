@@ -1,26 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import { OS_NIX, OS_WINDOWS } from '../../utility'
+import {
+  baseUrl,
+  commandWith,
+  configuration,
+  unsafeConfigurations,
+} from './configurations'
 import { CreateCommand } from '../CreateCommand'
 
-const configuration = {
-  type: 'WEB',
-  javaVersion: 'JDK_25',
-  servlet: 'TOMCAT',
-  gorm: 'MONGODB',
-  reloading: 'DEVTOOLS',
-  name: 'demo',
-  package: 'com.example',
-  features: { 'grails-compile-static': {}, 'grails-startup-progress': {} },
-}
-const baseUrl = 'https://next-snapshot.grails.org'
 const command = new CreateCommand(configuration, baseUrl)
 
 const url =
   'https://next-snapshot.grails.org/create/web/com.example.demo?gorm=MONGODB&servlet=TOMCAT&reloading=DEVTOOLS&javaVersion=JDK_25&features=grails-compile-static&features=grails-startup-progress'
-
-const commandWith = (overrides, base = baseUrl) =>
-  new CreateCommand({ ...configuration, ...overrides }, base)
 
 describe('ToRunCommand', () => {
   it('downloads, unzips and starts the project in one line on Unix, Linux and macOS', () => {
@@ -76,25 +68,7 @@ describe('ToRunCommand', () => {
   })
 
   describe('a configuration seeded from a shared link', () => {
-    const attacks = {
-      'a name that ends the command': { name: "demo';touch pwned;'" },
-      'a name that chains a command': { name: 'demo && touch pwned' },
-      'a name with command substitution': { name: '$(touch pwned)' },
-      'a name with a PowerShell subexpression': { name: 'demo;$(calc)' },
-      'a package that ends the quote': {
-        package: "com.example';touch pwned;'",
-      },
-      'a feature that ends the quote': {
-        features: { "x';touch pwned;'": {} },
-      },
-      'an option that ends the quote': { gorm: "MONGODB';touch pwned;'" },
-      'an empty name': { name: '' },
-      'a name that unzip and cd would read as an option': { name: '-app' },
-      'a name of the current folder': { name: '.' },
-      'a name of the parent folder': { name: '..' },
-    }
-
-    Object.entries(attacks).forEach(([label, overrides]) => {
+    Object.entries(unsafeConfigurations).forEach(([label, overrides]) => {
       it(`gets no command for ${label}`, () => {
         expect(commandWith(overrides).toRunCommand(OS_NIX)).toBeNull()
         expect(commandWith(overrides).toRunCommand(OS_WINDOWS)).toBeNull()
