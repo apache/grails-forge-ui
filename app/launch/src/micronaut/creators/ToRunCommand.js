@@ -50,9 +50,11 @@ export default class ToRunCommand {
         `.\\gradlew.bat bootRun`,
       ].reduceRight((rest, step) => `${step}; if ($?) { ${rest} }`)
     }
-    // cd ./name, because a bare name is looked up in CDPATH before the
-    // current folder and could enter another project
+    // rm -f, because an rm aliased to rm -i (as for root on some Linux
+    // distributions) would stop to ask; the later -f wins. cd ./name, because
+    // a bare name is looked up in CDPATH before the current folder and could
+    // enter another project.
     const zip = `${name}/${name}.zip`
-    return `mkdir ${name} && curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && rm ${zip} && cd ./${name} && ./gradlew bootRun`
+    return `mkdir ${name} && curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && rm -f ${zip} && cd ./${name} && ./gradlew bootRun`
   }
 }

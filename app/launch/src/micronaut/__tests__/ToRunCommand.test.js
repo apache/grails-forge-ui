@@ -17,7 +17,7 @@ const url =
 describe('ToRunCommand', () => {
   it('downloads, unzips and starts the project in one line on Unix, Linux and macOS', () => {
     expect(command.toRunCommand(OS_NIX)).toBe(
-      `mkdir demo && curl -fsSLo demo/demo.zip '${url}' && unzip -q demo/demo.zip && rm demo/demo.zip && cd ./demo && ./gradlew bootRun`
+      `mkdir demo && curl -fsSLo demo/demo.zip '${url}' && unzip -q demo/demo.zip && rm -f demo/demo.zip && cd ./demo && ./gradlew bootRun`
     )
   })
 
@@ -35,7 +35,8 @@ describe('ToRunCommand', () => {
     const windows = command.toRunCommand(OS_WINDOWS)
 
     expect(nix).toContain(' -fsSLo demo/demo.zip ')
-    expect(nix).toContain(' && rm demo/demo.zip && ')
+    // -f outlasts an rm -i alias, which would stop to ask
+    expect(nix).toContain(' && rm -f demo/demo.zip && ')
     expect(nix).not.toMatch(/[ ']demo\.zip/)
     expect(windows).toContain(" -fsSLo 'demo\\demo.zip' ")
     expect(windows).toContain("Remove-Item 'demo\\demo.zip';")
