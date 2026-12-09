@@ -104,20 +104,6 @@ export const responseHandler =
     return response[type]()
   }
 
-// Props for an element that acts as a button without being a <button>: it
-// takes focus with Tab and runs on Enter or Space, as a <button> does.
-export const buttonProps = (onActivate) => ({
-  role: 'button',
-  tabIndex: 0,
-  onClick: onActivate,
-  onKeyDown: (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      onActivate(event)
-    }
-  },
-})
-
 export const copyToClipboard = async (str) => {
   if (window.navigator.clipboard) {
     return window.navigator.clipboard.writeText(str)

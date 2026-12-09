@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import AssignmentIcon from '@mui/icons-material/Assignment'
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn'
 
-import { buttonProps, copyToClipboard } from '../../utility'
+import { copyToClipboard } from '../../utility'
 
 const CopyToClipboard = ({ value, copiedMessage = 'Copied!', children }) => {
   // The value copied last: "Copied!" shows only while it is the one on
@@ -24,15 +24,16 @@ const CopyToClipboard = ({ value, copiedMessage = 'Copied!', children }) => {
 
   const Icon = copied ? AssignmentTurnedInIcon : AssignmentIcon
   return (
-    <div
-      className="copy-to-clipboard clickable"
+    <button
+      type="button"
+      className="plain-button copy-to-clipboard"
       aria-label={children ? undefined : 'Copy to clipboard'}
-      {...buttonProps(onClick)}
+      onClick={onClick}
     >
       <span className={copyClass.join(' ')}>{copiedMessage}</span>
       {children}
       <Icon />
-    </div>
+    </button>
   )
 }
 

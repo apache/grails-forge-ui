@@ -26,7 +26,7 @@ it('shows ZIP unpack instructions without GitHub repository details', () => {
   expect(screen.getByText('unzip sample-app.zip')).toBeTruthy()
 })
 
-it('switches the shell from the keyboard', () => {
+it('switches the shell with native buttons, which the keyboard reaches', () => {
   render(
     <NextSteps
       info={{ show: true, type: 'zip' }}
@@ -36,13 +36,9 @@ it('switches the shell from the keyboard', () => {
   )
   const windows = screen.getByRole('button', { name: 'Windows' })
 
-  expect(windows.tabIndex).toBe(0)
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Unix/Linux/macOS' }), {
-    key: 'Enter',
-  })
-  expect(screen.getByText('./gradlew bootRun')).toBeTruthy()
-
-  fireEvent.keyDown(windows, { key: ' ' })
+  expect(windows.tagName).toBe('BUTTON')
+  expect(windows.type).toBe('button')
+  fireEvent.click(windows)
   expect(screen.getByText('gradlew bootRun')).toBeTruthy()
   expect(screen.queryByText('./gradlew bootRun')).toBeNull()
 })

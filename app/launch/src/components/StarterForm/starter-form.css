@@ -103,11 +103,6 @@ body.dark .mn-starter-form-main .mn-radio .radio-label {
   cursor: pointer;
 }
 
-.mn-starter-form-main .mn-radio .radio-divider-toggle:focus-visible {
-  outline: 2px solid var(--theme-light-secondary);
-  outline-offset: 2px;
-}
-
 .mn-starter-form-main .mn-radio .radio-divider-chevron {
   margin-left: -6px;
   margin-right: 2px;

@@ -20,8 +20,9 @@ describe('OsSelect', () => {
 
     expect(unix.getAttribute('aria-pressed')).toBe('true')
     expect(windows.getAttribute('aria-pressed')).toBe('false')
-    expect(unix.className).toBe('os-select active')
-    expect(windows.className).toBe('os-select')
+    expect(unix.classList.contains('active')).toBe(true)
+    expect(windows.classList.contains('active')).toBe(false)
+    expect(windows.className).not.toMatch(/false/)
   })
 
   it('reports the OS picked', () => {

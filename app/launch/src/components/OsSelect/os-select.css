@@ -2,7 +2,7 @@
   display: flex;
 }
 
-span.os-select {
+.os-select {
   cursor: pointer;
   position: relative;
   margin-right: 1rem;
@@ -10,7 +10,7 @@ span.os-select {
   color: grey;
 }
 
-span.os-select::before {
+.os-select::before {
   content: '';
   position: absolute;
   width: 100%;
@@ -22,25 +22,20 @@ span.os-select::before {
   transition: all 0.3s ease-in-out 0s;
 }
 
-span.os-select:focus-visible {
-  outline: 2px solid var(--theme-light-secondary);
-  outline-offset: 2px;
-}
-
-span.os-select:hover::before {
+.os-select:hover::before {
   visibility: visible;
   transform: scaleX(1);
 }
 
-.light span.os-select.active {
+.light .os-select.active {
   color: black;
 }
-.light span.os-select::before {
+.light .os-select::before {
   background-color: #000;
 }
-.dark span.os-select.active {
+.dark .os-select.active {
   color: white;
 }
-.dark span.os-select::before {
+.dark .os-select::before {
   background-color: white;
 }

@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { buttonProps, guessOs, osOpts, OS_NIX } from '../../utility'
+import { guessOs, osOpts, OS_NIX } from '../../utility'
 
 const guessedOs = guessOs()
 
@@ -19,13 +19,18 @@ export default function OsSelect({ value, onChange }) {
     <div className="os-select-opt-row">
       {orderedOsOpts.map((anOs) => (
         <div key={anOs.value} className="os-select-opt-col">
-          <span
-            className={anOs.value === value ? 'os-select active' : 'os-select'}
+          <button
+            type="button"
+            className={
+              anOs.value === value
+                ? 'plain-button os-select active'
+                : 'plain-button os-select'
+            }
             aria-pressed={anOs.value === value}
-            {...buttonProps(() => onChange(anOs.value))}
+            onClick={() => onChange(anOs.value)}
           >
             {anOs.label}
-          </span>
+          </button>
         </div>
       ))}
     </div>

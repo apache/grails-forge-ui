@@ -8,7 +8,7 @@ afterEach(() => {
   delete window.navigator.clipboard
 })
 
-it('copies the error details from the keyboard', () => {
+it('copies the error details with a native button, which the keyboard reaches', () => {
   const writeText = vi.fn(() => Promise.resolve())
   Object.defineProperty(window.navigator, 'clipboard', {
     value: { writeText },
@@ -25,7 +25,8 @@ it('copies the error details from the keyboard', () => {
   )
   const copy = screen.getByRole('button', { name: /Copy the details/ })
 
-  expect(copy.tabIndex).toBe(0)
-  fireEvent.keyDown(copy, { key: 'Enter' })
+  expect(copy.tagName).toBe('BUTTON')
+  expect(copy.type).toBe('button')
+  fireEvent.click(copy)
   expect(writeText).toHaveBeenCalledWith('the details')
 })

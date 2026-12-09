@@ -86,37 +86,28 @@ describe('RunCommand', () => {
     expect(screen.queryByText(/Use a name/)).toBeNull()
   })
 
-  it('switches the shell and copies the command from the keyboard', () => {
+  it('switches the shell and copies with native buttons, which the keyboard reaches', () => {
     const writeText = vi.fn(() => Promise.resolve())
     Object.defineProperty(window.navigator, 'clipboard', {
       value: { writeText },
       configurable: true,
     })
     render(<RunCommand open onClose={vi.fn()} />)
-    const windows = screen.getByRole('button', { name: 'Windows' })
-    const unix = screen.getByRole('button', { name: 'Unix/Linux/macOS' })
-    const copy = screen.getByRole('button', { name: 'Copy to clipboard' })
-
-    expect([windows, unix, copy].map((control) => control.tabIndex)).toEqual([
-      0, 0, 0,
-    ])
-
-    fireEvent.keyDown(windows, { key: 'Enter' })
-    expect(screen.getByText(createCommand.toRunCommand('win'))).toBeTruthy()
-
-    fireEvent.keyDown(unix, { key: 'a' })
-    expect(screen.getByText(createCommand.toRunCommand('win'))).toBeTruthy()
-
-    fireEvent.keyDown(unix, { key: ' ' })
-    expect(screen.getByText(createCommand.toRunCommand('*nix'))).toBeTruthy()
-
-    fireEvent.keyDown(
+    const controls = [
+      screen.getByRole('button', { name: 'Windows' }),
+      screen.getByRole('button', { name: 'Unix/Linux/macOS' }),
       screen.getByRole('button', { name: 'Copy to clipboard' }),
-      {
-        key: 'Enter',
-      }
-    )
-    expect(writeText).toHaveBeenCalledWith(createCommand.toRunCommand('*nix'))
+    ]
+
+    controls.forEach((control) => {
+      expect(control.tagName).toBe('BUTTON')
+      expect(control.type).toBe('button')
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy to clipboard' }))
+
+    expect(writeText).toHaveBeenCalledWith(createCommand.toRunCommand('win'))
   })
 
   it('asks for a version, not a valid name, until one gives it a Forge to download from', () => {
