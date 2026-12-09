@@ -22,9 +22,18 @@
   transition: all 0.3s ease-in-out 0s;
 }
 
-.os-select:hover::before {
+/* The selected OS keeps the underline hover shows, so it reads as selected
+   by more than its colour */
+.os-select:hover::before,
+.os-select.active::before {
   visibility: visible;
   transform: scaleX(1);
+}
+
+/* An OS not selected is still a button: grey at 4.5:1 or more, as text
+   needs, on the light dialog's #f5f5f5 (5.9:1) and the dark one's black */
+.light .os-select {
+  color: #5f5f5f;
 }
 
 .light .os-select.active {
