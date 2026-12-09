@@ -79,6 +79,21 @@ describe('OtherCommands', () => {
     expect(screen.getByText(createCommand.toCli())).toBeTruthy()
   })
 
+  it('gives no Windows line for a name Windows keeps for a device', () => {
+    current = new CreateCommand(
+      { ...configuration, name: 'nul' },
+      'https://latest.grails.org'
+    )
+    openCommands()
+
+    expect(document.querySelectorAll('.copy-to-clipboard')).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
+
+    expect(document.querySelector('.copy-to-clipboard')).toBeNull()
+    expect(screen.getByText(messages.commands.windowsReserved)).toBeTruthy()
+  })
+
   it('renders nothing while closed', () => {
     render(<OtherCommandsWithOs open={false} onClose={vi.fn()} />)
 

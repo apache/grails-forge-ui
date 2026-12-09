@@ -25,6 +25,14 @@ export const isShellSafe = (createCommand) => {
   )
 }
 
+// Names Windows keeps for devices, in any case and with any extension: no
+// file or folder there can have one, so con.zip or a folder named nul can't
+// be written
+const WINDOWS_RESERVED = /^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$/i
+
+export const isWindowsReservedName = (name) =>
+  typeof name === 'string' && WINDOWS_RESERVED.test(name)
+
 // POSIX shells: nothing inside single quotes is special but the quote itself
 export const posixQuote = (value) => `'${value.replace(/'/g, `'\\''`)}'`
 

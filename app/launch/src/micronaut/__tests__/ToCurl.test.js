@@ -26,6 +26,12 @@ describe('ToCurl', () => {
     )
   })
 
+  it('gets no Windows line for a name Windows keeps for a device', () => {
+    // curl.exe would write con.zip to the console device
+    expect(commandWith({ name: 'con' }).toCurl('win')).toBeNull()
+    expect(commandWith({ name: 'con' }).toCurl()).toContain('--output con.zip')
+  })
+
   it('stops on an error response instead of saving it as the archive', () => {
     expect(commandWith({}).toCurl()).toMatch(/^curl --fail /)
   })

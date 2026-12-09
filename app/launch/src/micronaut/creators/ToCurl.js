@@ -1,5 +1,10 @@
 import { OS_WINDOWS } from '../../utility'
-import { isShellSafe, posixQuote, powerShellQuote } from './shellSafety'
+import {
+  isShellSafe,
+  isWindowsReservedName,
+  posixQuote,
+  powerShellQuote,
+} from './shellSafety'
 
 // The cURL line for the Commands dialog, or null when there is no Forge to
 // download from (no version selected yet) or the configuration holds a value
@@ -15,6 +20,10 @@ export default class ToCurl {
     const { name } = createCommand
     const url = createCommand.toUrl('create')
     if (os === OS_WINDOWS) {
+      // curl.exe would write con.zip to the console device
+      if (isWindowsReservedName(name)) {
+        return null
+      }
       return `curl.exe --fail --location --request GET ${powerShellQuote(url)} --output ${powerShellQuote(`${name}.zip`)}`
     }
     return `curl --fail --location --request GET ${posixQuote(url)} --output ${name}.zip`

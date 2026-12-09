@@ -142,6 +142,22 @@ describe('RunCommand', () => {
     expect(document.querySelector('.copied.active')).toBeNull()
   })
 
+  it('says Windows keeps the name for a device, and still gives the Unix command', () => {
+    current = new CreateCommand(
+      { ...createCommand, name: 'con' },
+      'https://latest.grails.org'
+    )
+    render(<RunCommandWithOs open onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
+
+    expect(document.querySelector('.copy-to-clipboard')).toBeNull()
+    expect(screen.getByText(messages.commands.windowsReserved)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unix/Linux/macOS' }))
+
+    expect(screen.getByText(current.toRunCommand('*nix'))).toBeTruthy()
+  })
+
   it('closes from its Close button', () => {
     const onClose = vi.fn()
     render(<RunCommandWithOs open onClose={onClose} />)

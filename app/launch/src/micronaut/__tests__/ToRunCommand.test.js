@@ -78,6 +78,18 @@ describe('ToRunCommand', () => {
     steps.forEach((step) => expect(step).toMatch(/^if \(\$\?\) \{ /))
   })
 
+  it('gets no Windows command for a name Windows keeps for a device', () => {
+    ;['CON', 'nul', 'Aux', 'prn', 'COM1', 'lpt9'].forEach((name) => {
+      expect(commandWith({ name }).toRunCommand(OS_WINDOWS)).toBeNull()
+      expect(commandWith({ name }).toRunCommand(OS_NIX)).toMatch(
+        new RegExp(`^mkdir ${name} `)
+      )
+    })
+    ;['CONSOLE', 'com10', 'nul_app'].forEach((name) => {
+      expect(commandWith({ name }).toRunCommand(OS_WINDOWS)).not.toBeNull()
+    })
+  })
+
   it('gets no command until a version gives it a Forge to download from', () => {
     ;['', undefined].forEach((base) => {
       const noHost = new CreateCommand(configuration, base)

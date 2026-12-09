@@ -1,9 +1,15 @@
 import { OS_WINDOWS } from '../../utility'
-import { isShellSafe, posixQuote, powerShellQuote } from './shellSafety'
+import {
+  isShellSafe,
+  isWindowsReservedName,
+  posixQuote,
+  powerShellQuote,
+} from './shellSafety'
 
 // One line that downloads the project, unzips it and starts it, or null when
 // there is no Forge to download it from (no version selected yet) or the
-// configuration holds a value Forge would not generate a project for.
+// configuration holds a value Forge would not generate a project for, or, on
+// Windows, a name Windows keeps for a device.
 //
 // It first creates the project's folder, which stops the line when one is
 // already there: unzip would ask before replacing its files and exit 0 when
@@ -24,6 +30,9 @@ export default class ToRunCommand {
     const url = createCommand.toUrl('create')
 
     if (os === OS_WINDOWS) {
+      if (isWindowsReservedName(name)) {
+        return null
+      }
       const [folder, zip] = [name, `${name}\\${name}.zip`].map(powerShellQuote)
       // PowerShell, the default Windows shell. Windows PowerShell 5.1 has no &&,
       // so each step runs only if ($?) says the one before it succeeded: a ;

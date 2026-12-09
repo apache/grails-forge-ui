@@ -54,7 +54,11 @@ export default function RunCommand({ open, onClose, theme, os, onOsChange }) {
             </>
           ) : (
             <p className="run-command-note">
-              {baseUrl ? messages.commands.unsafe : messages.commands.noVersion}
+              {!baseUrl
+                ? messages.commands.noVersion
+                : !createCommand.isShellSafe()
+                  ? messages.commands.unsafe
+                  : messages.commands.windowsReserved}
             </p>
           )}
         </div>
