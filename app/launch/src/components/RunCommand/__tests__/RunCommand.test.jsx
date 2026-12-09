@@ -41,7 +41,10 @@ describe('RunCommand', () => {
 
     expect(screen.getByText(createCommand.toRunCommand('*nix'))).toBeTruthy()
     expect(document.querySelector('.copy-to-clipboard')).toBeTruthy()
-    expect(screen.getByText(/needs JDK 25 or newer/)).toBeTruthy()
+    expect(
+      screen.getByText(/Use JDK 25, the Java version selected for it\./)
+    ).toBeTruthy()
+    expect(screen.queryByText(/or newer/)).toBeNull()
   })
 
   it('switches to the PowerShell command for Windows', () => {

@@ -61,8 +61,9 @@ export default function RunCommand({ open, onClose, theme }) {
               </Grid>
               <p className="run-command-note">
                 {os === OS_WINDOWS && 'Paste it into PowerShell. '}
-                It downloads the project into <code>{name}</code> and starts it
-                {jdk ? `, which needs JDK ${jdk} or newer` : ''}.
+                It downloads the project into <code>{name}</code> and starts it.
+                {/* Not "or newer": the project's Gradle has a highest JDK */}
+                {jdk && ` Use JDK ${jdk}, the Java version selected for it.`}
               </p>
             </>
           ) : (
