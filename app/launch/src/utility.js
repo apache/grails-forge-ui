@@ -112,12 +112,19 @@ export const copyToClipboard = async (str) => {
     return window.navigator.clipboard.writeText(str)
   }
 
+  const previousFocus = document.activeElement
+  // Append inside an open dialog when there is one: MUI's focus trap pulls
+  // focus back from elements outside the dialog before execCommand runs
+  const container =
+    previousFocus?.closest?.('[role="dialog"]') ||
+    previousFocus?.querySelector?.('[role="dialog"]') ||
+    document.body
   const el = document.createElement('textarea')
   el.value = str
   el.setAttribute('readonly', '')
   el.style.position = 'absolute'
   el.style.left = '-9999px'
-  document.body.appendChild(el)
+  container.appendChild(el)
   let copied = false
   try {
     el.focus()
@@ -126,7 +133,10 @@ export const copyToClipboard = async (str) => {
   } catch (error) {
     copied = false
   } finally {
-    document.body.removeChild(el)
+    container.removeChild(el)
+    if (previousFocus && typeof previousFocus.focus === 'function') {
+      previousFocus.focus()
+    }
   }
   if (!copied) {
     throw new Error('The browser copied nothing to the clipboard')

@@ -1,4 +1,5 @@
 import React from 'react'
+import { Dialog } from '@mui/material'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -60,6 +61,26 @@ describe('CopyToClipboard', () => {
 
     await waitFor(() => expect(message().classList).toContain('active'))
     expect(message().textContent).toBe('Copied!')
+  })
+
+  it('keeps focus on the fallback textarea inside a MUI dialog and restores it to the button', async () => {
+    let activeDuringCopy = null
+    document.execCommand = vi.fn(() => {
+      activeDuringCopy = document.activeElement
+      return true
+    })
+    render(
+      <Dialog open>
+        <CopyToClipboard value="demo" />
+      </Dialog>
+    )
+    const button = screen.getByRole('button', { name: 'Copy to clipboard' })
+    button.focus()
+    fireEvent.click(button)
+
+    await waitFor(() => expect(message().classList).toContain('active'))
+    expect(activeDuringCopy?.tagName).toBe('TEXTAREA')
+    expect(document.activeElement).toBe(button)
   })
 
   it('keeps a second copy’s message its full time, whatever the first copy’s timer does', async () => {
