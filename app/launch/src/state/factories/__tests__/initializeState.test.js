@@ -76,6 +76,18 @@ describe('initializeStateFactory', () => {
     expect(state.setName).toHaveBeenCalledWith('shop')
   })
 
+  it('ignores a stored form of null or another non-object value', () => {
+    ;[null, 42, 'unexpected', ['WEB']].forEach((stored) => {
+      const state = restore(stored)
+
+      expect(state.setName).toHaveBeenCalledWith('demo')
+      expect(state.setPackage).toHaveBeenCalledWith('com.example')
+      expect(state.setAppType).toHaveBeenCalledWith('WEB')
+      expect(state.setJavaVersion).toHaveBeenCalledWith('')
+      expect(state.setFeatures).toHaveBeenCalledWith({})
+    })
+  })
+
   it('still takes a shared link over the stored form', () => {
     const state = restore(
       { type: 'WEB', name: 'stored', features: {} },

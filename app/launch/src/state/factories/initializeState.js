@@ -18,18 +18,22 @@ const featuresMap = (features) => {
 
 // The form with every value of the type the app expects
 const initialForm = (initialData) => {
-  const { javaVersion, gorm, servlet, reloading, features } = initialData
+  const data =
+    initialData && typeof initialData === 'object' && !Array.isArray(initialData)
+      ? initialData
+      : {}
+  const { javaVersion, gorm, servlet, reloading, features } = data
   const parsed = {
     javaVersion: typeof javaVersion === 'string' ? javaVersion : '', // This is specifically "" to work with the SelectOption component
     servlet: typeof servlet === 'string' ? servlet : '',
     gorm: typeof gorm === 'string' ? gorm : '',
     reloading: typeof reloading === 'string' ? reloading : '',
     features: featuresMap(features),
-    [ACTIVITY_KEY]: initialData[ACTIVITY_KEY],
+    [ACTIVITY_KEY]: data[ACTIVITY_KEY],
   }
   return {
     ...parsed,
-    ...formResets(initialData),
+    ...formResets(data),
   }
 }
 
