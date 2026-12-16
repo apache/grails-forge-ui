@@ -9,6 +9,7 @@ import {
   KEY_CODE_QUESTION,
   KEY_CODE_SHIFT,
   KEY_CODE_T,
+  KEY_CODE_U,
   KEY_CODE_V,
 } from '../constants/keyCodes'
 
@@ -30,6 +31,12 @@ export const DIFF_SHORTCUT = {
   label: 'Show Diff',
   textValue: SHIFT_TEXT + ' + D',
   keys: [KEY_CODE_SHIFT, KEY_CODE_D],
+}
+
+export const UPGRADE_SHORTCUT = {
+  label: 'Compare two Grails versions for an upgrade',
+  textValue: SHIFT_TEXT + ' + U',
+  keys: [KEY_CODE_SHIFT, KEY_CODE_U],
 }
 
 export const GENERATE_SHORTCUT = {
@@ -79,6 +86,7 @@ export const SHORTCUT_REGISTRY = [
   GENERATE_SHORTCUT,
   PREVIEW_SHORTCUT,
   DIFF_SHORTCUT,
+  UPGRADE_SHORTCUT,
   NEXT_VERSION_SHORTCUT,
   NEXT_GORM_SHORTCUT,
   NEXT_SERVLET_SHORTCUT,

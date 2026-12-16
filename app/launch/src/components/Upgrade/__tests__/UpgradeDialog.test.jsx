@@ -1,0 +1,452 @@
+import React from 'react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { useAppStore } from '../../../state/store'
+import UpgradeButton from '../UpgradeButton'
+import UpgradeDialog from '../UpgradeDialog'
+
+const select = (values, defaultValue, labels = {}) => {
+  const options = values.map((value) => ({
+    value,
+    label: labels[value] ?? value,
+  }))
+  return {
+    options,
+    defaultOption: options.find((o) => o.value === defaultValue),
+  }
+}
+
+const OPTIONS_7 = {
+  type: select(['WEB', 'REST_API'], 'WEB'),
+  jdkVersion: select(['JDK_17', 'JDK_21'], 'JDK_17', {
+    JDK_17: '17',
+    JDK_21: '21',
+  }),
+  gorm: select(['HIBERNATE', 'MONGODB'], 'HIBERNATE', {
+    HIBERNATE: 'Hibernate',
+    MONGODB: 'MongoDB',
+  }),
+  servlet: select(['TOMCAT', 'JETTY'], 'TOMCAT'),
+  reloading: select(['DEVTOOLS'], 'DEVTOOLS'),
+}
+const OPTIONS_8 = {
+  ...OPTIONS_7,
+  jdkVersion: select(['JDK_21', 'JDK_25'], 'JDK_21', {
+    JDK_21: '21',
+    JDK_25: '25',
+  }),
+  gorm: select(['HIBERNATE5', 'MONGODB'], 'HIBERNATE5', {
+    HIBERNATE5: 'Hibernate 5',
+    MONGODB: 'MongoDB',
+  }),
+}
+
+const V7 = {
+  key: 'PREV',
+  version: '7.1.8',
+  value: 'https://prev',
+  api: 'https://prev',
+  supported: false,
+}
+const V8 = {
+  key: 'RELEASE',
+  version: '8.0.1',
+  value: 'https://latest',
+  api: 'https://latest',
+  supported: true,
+}
+
+let sites
+let previews
+
+const sdkFactory = ({ baseUrl }) => {
+  const site = sites[baseUrl]
+  return {
+    selectOptions: async () => site.options,
+    features: async () => ({ features: site.features }),
+    preview: async (configuration) => {
+      previews.push({ baseUrl, configuration })
+      if (site.failure) throw site.failure
+      return { contents: site.contents }
+    },
+  }
+}
+
+const sent = (baseUrl) =>
+  previews.filter((p) => p.baseUrl === baseUrl).at(-1)?.configuration
+
+beforeEach(() => {
+  useAppStore.setState(useAppStore.getInitialState())
+  window.localStorage.clear()
+  previews = []
+  sites = {
+    'https://prev': {
+      options: OPTIONS_7,
+      features: [{ name: 'views' }],
+      contents: {
+        'gradle.properties': 'grailsVersion=7.1.8\n',
+        'grails-app/conf/logback-spring.xml': '<configuration/>\n',
+        gradlew: null,
+      },
+    },
+    'https://latest': {
+      options: OPTIONS_8,
+      features: [{ name: 'views' }, { name: 'htmx' }],
+      contents: {
+        'gradle.properties': 'grailsVersion=8.0.1\n',
+        'grails-app/assets/javascripts/theme.js': 'theme()\n',
+        gradlew: null,
+      },
+    },
+  }
+
+  // The main form, filled in against 8.0.1 and left at its defaults
+  useAppStore.setState({
+    availableVersions: [V8, V7],
+    selectedVersion: V8,
+    sdkFactory,
+    options: OPTIONS_8,
+    appType: 'WEB',
+    name: 'demo',
+    package: 'com.example',
+    javaVersion: 'JDK_21',
+    gorm: 'HIBERNATE5',
+    servlet: 'TOMCAT',
+    reloading: 'DEVTOOLS',
+    features: { views: { name: 'views' }, htmx: { name: 'htmx' } },
+  })
+})
+
+const combobox = (name) => screen.getByRole('combobox', { name })
+
+const choose = (name, option) => {
+  fireEvent.mouseDown(combobox(name))
+  fireEvent.click(
+    within(screen.getByRole('listbox')).getByRole('option', { name: option })
+  )
+}
+
+// The dialog renders in a portal, outside the render container
+const patchText = () => document.querySelector('.upgrade-patch').textContent
+// What each setting becomes on the To version, as shown under the setting
+const changeNotes = () =>
+  [
+    ...document.querySelectorAll(
+      '.upgrade-change > span:not(.upgrade-change-icon)'
+    ),
+  ].map((note) => note.textContent)
+
+describe('UpgradeDialog', () => {
+  it('upgrades the nearest older version to the selected one', async () => {
+    render(<UpgradeDialog />)
+
+    await screen.findByText('3 files changed')
+    expect(combobox('From')).toHaveTextContent('7.1.8 (unsupported)')
+    expect(combobox('To')).toHaveTextContent('8.0.1')
+
+    const tree = screen.getByRole('tree', { name: 'Changed files' })
+    const labels = within(tree)
+      .getAllByRole('treeitem')
+      .map((item) => {
+        const label = item.querySelector('.MuiTreeItem-label')
+        // Skip the icon ligature text where the label has a name element
+        return (label.querySelector('.upgrade-tree-name') ?? label).textContent
+      })
+    // Directories first, a lone nested directory folded into its parent
+    expect(labels[0]).toBe('All changes')
+    expect(labels.slice(1, 3)).toEqual(['grails-app', 'assets/javascripts'])
+    expect(
+      [...tree.querySelectorAll('.upgrade-tree-label[title]')].map((label) =>
+        label.getAttribute('title')
+      )
+    ).toEqual([
+      'grails-app/assets/javascripts/theme.js',
+      'grails-app/conf/logback-spring.xml',
+      'gradle.properties',
+    ])
+    expect(screen.getByTitle('gradle.properties')).toHaveTextContent(
+      'Modified: gradle.properties+1 −1'
+    )
+    expect(
+      screen.getByText(/1 binary or executable files, such as gradlew/)
+    ).toBeInTheDocument()
+  })
+
+  it('starts the settings from the main form on the From version', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    expect(
+      screen.getByRole('heading', { name: 'Your application on Grails 7.1.8' })
+    ).toBeInTheDocument()
+    // Left at 8.0.1's defaults, so they move to 7.1.8's defaults
+    expect(combobox('Java Version')).toHaveTextContent('17')
+    expect(combobox('Grails Data Implementation')).toHaveTextContent(
+      'Hibernate'
+    )
+    expect(screen.getByText('views, htmx')).toBeInTheDocument()
+
+    expect(sent('https://prev')).toMatchObject({
+      name: 'demo',
+      javaVersion: 'JDK_17',
+      gorm: 'HIBERNATE',
+      features: { views: { name: 'views' } },
+    })
+    expect(sent('https://latest')).toMatchObject({
+      javaVersion: 'JDK_21',
+      gorm: 'HIBERNATE5',
+      features: { views: { name: 'views' }, htmx: { name: 'htmx' } },
+    })
+    expect(changeNotes()).toEqual([
+      "Upgrades to 21 on Grails 8.0.1 (17 isn't offered)",
+      "Upgrades to Hibernate 5 on Grails 8.0.1 (Hibernate isn't offered)",
+    ])
+    expect(
+      screen.getByText(/Grails 7.1.8 does not offer htmx/)
+    ).toBeInTheDocument()
+  })
+
+  it('offers the From version choices and compares again on a change', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    fireEvent.mouseDown(combobox('Java Version'))
+    const offered = within(screen.getByRole('listbox')).getAllByRole('option')
+    expect(offered.map((o) => o.textContent)).toEqual(['17', '21'])
+    fireEvent.click(offered[1])
+
+    await waitFor(() =>
+      expect(sent('https://prev')).toMatchObject({ javaVersion: 'JDK_21' })
+    )
+    // 8.0.1 offers Java 21 too, so both applications use it
+    expect(sent('https://latest')).toMatchObject({ javaVersion: 'JDK_21' })
+    await waitFor(() =>
+      expect(changeNotes()).toEqual([
+        "Upgrades to Hibernate 5 on Grails 8.0.1 (Hibernate isn't offered)",
+      ])
+    )
+  })
+
+  it('shows every change, or one file at a time', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    expect(patchText()).toContain('diff --git a/gradle.properties')
+    expect(patchText()).toContain(
+      'diff --git a/grails-app/conf/logback-spring.xml'
+    )
+
+    fireEvent.click(screen.getByTitle('gradle.properties'))
+
+    expect(patchText()).toContain('+grailsVersion=8.0.1')
+    expect(patchText()).not.toContain('logback-spring.xml')
+  })
+
+  it('swaps the versions and moves the settings to the new From version', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Swap versions' }))
+
+    await waitFor(() => expect(combobox('From')).toHaveTextContent('8.0.1'))
+    await waitFor(() => expect(patchText()).toContain('+grailsVersion=7.1.8'))
+    expect(combobox('Java Version')).toHaveTextContent('21')
+    expect(combobox('Grails Data Implementation')).toHaveTextContent(
+      'Hibernate 5'
+    )
+  })
+
+  it('lists unsupported versions to upgrade from or to', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    for (const name of ['From', 'To']) {
+      fireEvent.mouseDown(combobox(name))
+      const listbox = screen.getByRole('listbox')
+      expect(
+        within(listbox)
+          .getAllByRole('option')
+          .map((o) => o.textContent)
+      ).toEqual(['7.1.8 (unsupported)', '8.0.1'])
+      fireEvent.keyDown(listbox, { key: 'Escape' })
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    }
+  })
+
+  describe('when 8.0.1 still offers Java 17', () => {
+    beforeEach(() => {
+      const options = {
+        ...OPTIONS_8,
+        jdkVersion: select(['JDK_17', 'JDK_21'], 'JDK_21', {
+          JDK_17: '17',
+          JDK_21: '21',
+        }),
+      }
+      sites['https://latest'].options = options
+      useAppStore.setState({ options })
+    })
+
+    it('keeps Java 17 picked on the main form, though 7.1.8 defaults to it', async () => {
+      useAppStore.setState({ javaVersion: 'JDK_17' })
+
+      render(<UpgradeDialog />)
+      await screen.findByText('3 files changed')
+
+      expect(sent('https://prev')).toMatchObject({ javaVersion: 'JDK_17' })
+      expect(sent('https://latest')).toMatchObject({ javaVersion: 'JDK_17' })
+      expect(changeNotes().join()).not.toContain('Upgrades to 21')
+    })
+
+    it('keeps Java 17 picked in the sidebar, though it is the From default', async () => {
+      render(<UpgradeDialog />)
+      await screen.findByText('3 files changed')
+      // Left alone, each version uses its own default
+      expect(changeNotes()).toContain(
+        'Upgrades to 21 on Grails 8.0.1 (its default)'
+      )
+
+      // 17 is already selected, so say to keep it
+      fireEvent.click(screen.getByRole('button', { name: 'Keep 17' }))
+
+      await waitFor(() =>
+        expect(sent('https://latest')).toMatchObject({ javaVersion: 'JDK_17' })
+      )
+      await waitFor(() =>
+        expect(changeNotes().join()).not.toContain('Upgrades to 21')
+      )
+    })
+
+    it('only offers to keep a setting the To version has', async () => {
+      render(<UpgradeDialog />)
+      await screen.findByText('3 files changed')
+
+      // Hibernate isn't offered on 8.0.1, so there is nothing to keep
+      expect(changeNotes()).toContain(
+        "Upgrades to Hibernate 5 on Grails 8.0.1 (Hibernate isn't offered)"
+      )
+      expect(
+        screen.queryByRole('button', { name: 'Keep Hibernate' })
+      ).toBeNull()
+    })
+  })
+
+  it('says which files the patch cannot hold', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    expect(
+      screen.getByText(/The patch leaves out 1 binary or executable file/)
+    ).toHaveTextContent(
+      'such as gradlew. Copy them from a project generated with Grails 8.0.1.'
+    )
+  })
+
+  it('needs two versions to compare', async () => {
+    useAppStore.setState({ availableVersions: [V8] })
+
+    render(<UpgradeDialog />)
+
+    expect(
+      screen.getByText(/Comparing needs two Grails versions/)
+    ).toBeInTheDocument()
+    expect(previews).toHaveLength(0)
+  })
+
+  it('asks for two different versions', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+    const requests = previews.length
+
+    choose('To', '7.1.8 (unsupported)')
+
+    expect(
+      await screen.findByText('Pick two different versions to compare.')
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('tree', { name: 'Changed files' })).toBeNull()
+    expect(previews).toHaveLength(requests)
+  })
+
+  it('retries a failed comparison', async () => {
+    sites['https://latest'].failure = {
+      json: async () => ({ message: 'Down' }),
+    }
+    render(<UpgradeDialog />)
+    await screen.findByText('Grails 8.0.1: Down')
+
+    delete sites['https://latest'].failure
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    await screen.findByText('3 files changed')
+    expect(screen.queryByText('Grails 8.0.1: Down')).toBeNull()
+  })
+
+  it('clears an error once the versions change', async () => {
+    sites['https://latest'].failure = {
+      json: async () => ({ message: 'Down' }),
+    }
+    render(<UpgradeDialog />)
+    await screen.findByText('Grails 8.0.1: Down')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Swap versions' }))
+
+    expect(screen.queryByText('Grails 8.0.1: Down')).toBeNull()
+  })
+
+  it('names the version whose request failed', async () => {
+    sites['https://latest'].failure = {
+      json: async () => ({ message: 'Feature htmx is broken' }),
+    }
+
+    render(<UpgradeDialog />)
+
+    expect(
+      await screen.findByText('Grails 8.0.1: Feature htmx is broken')
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Download Patch' })
+    ).toBeDisabled()
+  })
+
+  it('closes from the title bar', async () => {
+    let closed = false
+    render(<UpgradeDialog onClose={() => (closed = true)} />)
+    await screen.findByText('3 files changed')
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Upgrade Grails Application',
+    })
+    const [titleBarClose] = within(dialog).getAllByRole('button', {
+      name: 'Close',
+    })
+    fireEvent.click(titleBarClose)
+
+    expect(closed).toBe(true)
+  })
+})
+
+describe('UpgradeButton', () => {
+  it('opens the upgrade view', () => {
+    let opened = 0
+    render(<UpgradeButton onOpen={() => opened++} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Upgrade/ }))
+
+    expect(opened).toBe(1)
+  })
+
+  it('waits for the versions and the main form to load', () => {
+    useAppStore.setState({ availableVersions: [], options: {} })
+
+    render(<UpgradeButton onOpen={() => {}} />)
+
+    expect(screen.getByRole('button', { name: /Upgrade/ })).toBeDisabled()
+  })
+})
