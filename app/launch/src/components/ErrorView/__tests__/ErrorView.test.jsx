@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import ErrorView from '../ErrorView'
@@ -8,7 +8,7 @@ afterEach(() => {
   delete window.navigator.clipboard
 })
 
-it('copies the error details with a native button, which the keyboard reaches', () => {
+it('copies the error details with a native button, which the keyboard reaches', async () => {
   const writeText = vi.fn(() => Promise.resolve())
   Object.defineProperty(window.navigator, 'clipboard', {
     value: { writeText },
@@ -23,31 +23,49 @@ it('copies the error details with a native button, which the keyboard reaches', 
       onClose={vi.fn()}
     />
   )
-  const copy = screen.getByRole('button', { name: /Copy the details/ })
+  const copy = screen.getByRole('button', { name: 'Copy the details' })
 
   expect(copy.tagName).toBe('BUTTON')
   expect(copy.type).toBe('button')
   fireEvent.click(copy)
   expect(writeText).toHaveBeenCalledWith('the details')
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toBe('Copied!')
+  )
 })
 
-it('says the copy failed when the browser denies the clipboard', async () => {
+it('says the copy failed when the browser denies the clipboard and resets for a later error', async () => {
   Object.defineProperty(window.navigator, 'clipboard', {
     value: { writeText: vi.fn(() => Promise.reject(new Error('denied'))) },
     configurable: true,
   })
-  render(
+  const { rerender } = render(
     <ErrorView
       hasError
       message="Something went wrong"
       severity="error"
-      clipboard={{ message: 'Copy the details', text: 'the details' }}
+      clipboard={{ message: 'Copy the details', text: 'first details' }}
       onClose={vi.fn()}
     />
   )
-  fireEvent.click(screen.getByRole('button', { name: /Copy the details/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Copy the details' }))
+
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toBe('Copy failed')
+  )
+
+  rerender(
+    <ErrorView
+      hasError
+      message="Another error"
+      severity="error"
+      clipboard={{ message: 'Copy new details', text: 'second details' }}
+      onClose={vi.fn()}
+    />
+  )
 
   expect(
-    await screen.findByRole('button', { name: /Copy failed/ })
+    screen.getByRole('button', { name: 'Copy new details' })
   ).toBeTruthy()
+  expect(screen.getByRole('status').textContent).toBe('')
 })
