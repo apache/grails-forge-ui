@@ -17,16 +17,26 @@ const url =
 describe('ToRunCommand', () => {
   it('downloads, unzips and starts the project in one line on Unix, Linux and macOS', () => {
     expect(command.toRunCommand(OS_NIX)).toBe(
-      `mkdir demo && curl -fsSLo demo/demo.zip '${url}' && unzip -q demo/demo.zip && rm -f demo/demo.zip && cd ./demo && ./gradlew bootRun`
+      `command mkdir demo && { curl -fsSLo demo/demo.zip '${url}' && unzip -q demo/demo.zip && rm -f demo/demo.zip || { rm -rf ./demo; false; }; } && cd ./demo && ./gradlew bootRun`
     )
   })
 
-  it('creates the project folder before anything else, so an existing one stops the line', () => {
-    // unzip asks before replacing a file and exits 0 when told no, and
-    // unrelated files already in the folder would merge into the project
-    expect(command.toRunCommand(OS_NIX)).toMatch(/^mkdir demo && /)
+  it('creates the project folder before anything else, bypassing any mkdir alias', () => {
+    // unzip asks before replacing a file and exits 0 when told no, unrelated
+    // files already in the folder would merge into the project, and a
+    // mkdir='mkdir -p' alias would silently accept an existing folder
+    expect(command.toRunCommand(OS_NIX)).toMatch(/^command mkdir demo && /)
     expect(command.toRunCommand(OS_WINDOWS)).toMatch(
       /^mkdir 'demo' -ErrorAction Stop \| Out-Null; if \(\$\?\) \{ /
+    )
+  })
+
+  it('removes the newly created folder if downloading or unzipping fails', () => {
+    expect(command.toRunCommand(OS_NIX)).toContain(
+      '|| { rm -rf ./demo; false; }; } && cd ./demo'
+    )
+    expect(command.toRunCommand(OS_WINDOWS)).toContain(
+      "finally { if (-not $ok) { Remove-Item -Recurse -Force 'demo' } }; if ($ok) {"
     )
   })
 
@@ -36,7 +46,7 @@ describe('ToRunCommand', () => {
 
     expect(nix).toContain(' -fsSLo demo/demo.zip ')
     // -f outlasts an rm -i alias, which would stop to ask
-    expect(nix).toContain(' && rm -f demo/demo.zip && ')
+    expect(nix).toContain(' && rm -f demo/demo.zip ')
     expect(nix).not.toMatch(/[ ']demo\.zip/)
     expect(windows).toContain(" -fsSLo 'demo\\demo.zip' ")
     expect(windows).toContain("Remove-Item 'demo\\demo.zip';")
@@ -57,7 +67,7 @@ describe('ToRunCommand', () => {
     const windows = command.toRunCommand(OS_WINDOWS)
 
     expect(windows).toBe(
-      `mkdir 'demo' -ErrorAction Stop | Out-Null; if ($?) { curl.exe -fsSLo 'demo\\demo.zip' '${url}'; if ($?) { Expand-Archive -ErrorAction Stop 'demo\\demo.zip' .; if ($?) { Remove-Item 'demo\\demo.zip'; if ($?) { cd 'demo'; if ($?) { .\\gradlew.bat bootRun } } } } }`
+      `mkdir 'demo' -ErrorAction Stop | Out-Null; if ($?) { $ok = $false; try { curl.exe -fsSLo 'demo\\demo.zip' '${url}'; if ($?) { Expand-Archive -ErrorAction Stop 'demo\\demo.zip' .; $ok = $? } } finally { if (-not $ok) { Remove-Item -Recurse -Force 'demo' } }; if ($ok) { Remove-Item 'demo\\demo.zip'; if ($?) { cd 'demo'; if ($?) { .\\gradlew.bat bootRun } } } }`
     )
     expect(windows).not.toContain('&&')
   })
@@ -72,18 +82,17 @@ describe('ToRunCommand', () => {
   it('runs each PowerShell step only if the one before it succeeded', () => {
     // A ; alone runs the next statement whatever happened, so after a failed
     // unzip or cd, gradlew.bat would start in the visitor's current folder.
-    const [first, ...steps] = command.toRunCommand(OS_WINDOWS).split('; ')
+    const windows = command.toRunCommand(OS_WINDOWS)
 
-    expect(first).toMatch(/^mkdir /)
-    expect(steps).toHaveLength(5)
-    steps.forEach((step) => expect(step).toMatch(/^if \(\$\?\) \{ /))
+    expect(windows).toContain("if ($?) { Expand-Archive -ErrorAction Stop 'demo\\demo.zip' .; $ok = $? }")
+    expect(windows).toContain("if ($ok) { Remove-Item 'demo\\demo.zip'; if ($?) { cd 'demo'; if ($?) { .\\gradlew.bat bootRun } } }")
   })
 
   it('gets no Windows command for a name Windows keeps for a device', () => {
     ;['CON', 'nul', 'Aux', 'prn', 'COM1', 'lpt9'].forEach((name) => {
       expect(commandWith({ name }).toRunCommand(OS_WINDOWS)).toBeNull()
       expect(commandWith({ name }).toRunCommand(OS_NIX)).toMatch(
-        new RegExp(`^mkdir ${name} `)
+        new RegExp(`^command mkdir ${name} `)
       )
     })
     ;['CONSOLE', 'com10', 'nul_app'].forEach((name) => {
@@ -129,7 +138,7 @@ describe('ToRunCommand', () => {
     it('gets a command for a name starting with a digit or _, as Forge allows', () => {
       ;['1app', '_app'].forEach((name) => {
         expect(commandWith({ name }).toRunCommand(OS_NIX)).toMatch(
-          new RegExp(`^mkdir ${name} && .* && cd ./${name} && `)
+          new RegExp(`^command mkdir ${name} && .* && cd ./${name} && `)
         )
         expect(commandWith({ name }).toRunCommand(OS_WINDOWS)).toContain(
           `if ($?) { cd '${name}';`

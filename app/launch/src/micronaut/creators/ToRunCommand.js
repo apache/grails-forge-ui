@@ -39,22 +39,25 @@ export default class ToRunCommand {
       // alone would start gradlew.bat in the current folder after a failed cd.
       // -ErrorAction Stop makes mkdir and Expand-Archive stop the line on any
       // error: Expand-Archive reports some with Write-Error, which leaves $?
-      // true. curl.exe ships with Windows 10 and later, Expand-Archive with
-      // PowerShell 5, and unlike tar it is not shadowed by another one in PATH.
-      return [
-        `mkdir ${folder} -ErrorAction Stop | Out-Null`,
-        `curl.exe -fsSLo ${zip} ${powerShellQuote(url)}`,
-        `Expand-Archive -ErrorAction Stop ${zip} .`,
+      // true. If the download or unzip fails, finally removes the folder mkdir
+      // just created so the visitor can re-run the line without hitting an
+      // existing folder. curl.exe ships with Windows 10 and later,
+      // Expand-Archive with PowerShell 5, and unlike tar it is not shadowed by
+      // another one in PATH.
+      const fetchAndUnzip = `$ok = $false; try { curl.exe -fsSLo ${zip} ${powerShellQuote(url)}; if ($?) { Expand-Archive -ErrorAction Stop ${zip} .; $ok = $? } } finally { if (-not $ok) { Remove-Item -Recurse -Force ${folder} } }`
+      const start = [
         `Remove-Item ${zip}`,
         `cd ${folder}`,
         `.\\gradlew.bat bootRun`,
       ].reduceRight((rest, step) => `${step}; if ($?) { ${rest} }`)
+      return `mkdir ${folder} -ErrorAction Stop | Out-Null; if ($?) { ${fetchAndUnzip}; if ($ok) { ${start} } }`
     }
-    // rm -f, because an rm aliased to rm -i (as for root on some Linux
-    // distributions) would stop to ask; the later -f wins. cd ./name, because
-    // a bare name is looked up in CDPATH before the current folder and could
-    // enter another project.
+    // command mkdir bypasses any mkdir='mkdir -p' alias that would defeat the
+    // existing-folder guard. If curl or unzip fails, the newly created folder
+    // is removed so the line can be re-run; mkdir failing leaves any existing
+    // folder untouched. rm -f outlasts an rm -i alias (as for root on some
+    // Linux distributions). cd ./name avoids CDPATH sending cd elsewhere.
     const zip = `${name}/${name}.zip`
-    return `mkdir ${name} && curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && rm -f ${zip} && cd ./${name} && ./gradlew bootRun`
+    return `command mkdir ${name} && { curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && rm -f ${zip} || { rm -rf ./${name}; false; }; } && cd ./${name} && ./gradlew bootRun`
   }
 }
