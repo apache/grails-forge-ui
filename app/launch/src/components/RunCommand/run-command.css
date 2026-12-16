@@ -22,9 +22,3 @@
   height: auto;
   padding-left: 8px;
 }
-
-.run-command p.run-command-note {
-  margin: 0.6rem 0 0;
-  font-size: 0.85rem;
-  opacity: 0.75;
-}

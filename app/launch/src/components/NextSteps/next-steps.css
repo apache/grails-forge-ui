@@ -84,8 +84,8 @@ body.dark .next-steps-row a {
   color: rgb(169, 183, 198);
 }
 
-.next-steps p.next-steps-note {
-  margin: 1rem 0;
+.next-steps p.command-note {
+  margin: 1rem 0 0;
   font-size: 0.85rem;
   opacity: 0.75;
 }

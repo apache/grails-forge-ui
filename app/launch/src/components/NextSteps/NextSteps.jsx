@@ -5,12 +5,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
 } from '@mui/material'
 import messages from '../../constants/messages.json'
 import { nameProblem } from '../../micronaut/creators/shellSafety'
 import ToNextSteps from '../../micronaut/creators/ToNextSteps'
-import CopyToClipboard from '../CopyToClipboard'
+import CommandRow from '../CommandRow'
 import OsSelect, { initialOs } from '../OsSelect'
 
 // info.name is the name the archive was generated for, not the form's: the
@@ -40,17 +39,12 @@ const NextSteps = ({ info, theme = 'light', onClose, onStartOver }) => {
         <OsSelect value={os} onChange={setOs} />
 
         {note ? (
-          <p className="next-steps-note">{note}</p>
+          <p className="command-note">{note}</p>
         ) : (
           steps.map((step) => (
             <div key={step.action} className="next-steps-wrapper">
               <h5 className="heading">{step.action}</h5>
-              <Grid container className="next-steps-row">
-                <Grid className="text">{step.command}</Grid>
-                <Grid className="icon">
-                  <CopyToClipboard value={step.command} />
-                </Grid>
-              </Grid>
+              <CommandRow value={step.command} />
             </div>
           ))
         )}

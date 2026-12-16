@@ -6,13 +6,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
 } from '@mui/material'
 import messages from '../../constants/messages.json'
 import { commandProblem } from '../../micronaut/creators/shellSafety'
 import { useCreateCommand } from '../../state/store'
 import { OS_WINDOWS } from '../../utility'
-import CopyToClipboard from '../CopyToClipboard'
+import CommandRow from '../CommandRow'
 import OsSelect from '../OsSelect'
 
 export default function OtherCommands({
@@ -52,17 +51,12 @@ export default function OtherCommands({
       <DialogTitle>Other ways to build this configuration.</DialogTitle>
       <DialogContent>
         <OsSelect value={os} onChange={onOsChange} />
-        {note && <p className="other-commands-note">{note}</p>}
+        {note && <p className="command-note">{note}</p>}
         {actions.map((action) => {
           return (
             <div key={action.link} className="next-steps-wrapper">
               <h6 className="heading">{action.title}</h6>
-              <Grid container className="next-steps-row multi-line">
-                <Grid className="text">{action.link}</Grid>
-                <Grid className="icon">
-                  <CopyToClipboard value={action.link} />
-                </Grid>
-              </Grid>
+              <CommandRow value={action.link} multiLine />
             </div>
           )
         })}

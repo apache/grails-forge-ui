@@ -5,14 +5,13 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
 } from '@mui/material'
 
 import messages from '../../constants/messages.json'
 import { commandProblem } from '../../micronaut/creators/shellSafety'
 import { useCreateCommand } from '../../state/store'
 import { OS_WINDOWS } from '../../utility'
-import CopyToClipboard from '../CopyToClipboard'
+import CommandRow from '../CommandRow'
 import OsSelect from '../OsSelect'
 
 export default function RunCommand({ onClose, theme, os, onOsChange }) {
@@ -40,15 +39,10 @@ export default function RunCommand({ onClose, theme, os, onOsChange }) {
         <div className="next-steps-wrapper">
           {command ? (
             <>
-              <Grid container className="next-steps-row multi-line">
-                <Grid className="text">
-                  <code>{command}</code>
-                </Grid>
-                <Grid className="icon">
-                  <CopyToClipboard value={command} />
-                </Grid>
-              </Grid>
-              <p className="run-command-note">
+              <CommandRow value={command} multiLine>
+                <code>{command}</code>
+              </CommandRow>
+              <p className="command-note">
                 {os === OS_WINDOWS && 'Paste it into PowerShell. '}
                 It downloads the project into a new folder, <code>{name}</code>,
                 and starts it; it stops if that folder is already there.
@@ -60,7 +54,7 @@ export default function RunCommand({ onClose, theme, os, onOsChange }) {
               </p>
             </>
           ) : (
-            <p className="run-command-note">{messages.commands[problem]}</p>
+            <p className="command-note">{messages.commands[problem]}</p>
           )}
         </div>
       </DialogContent>
