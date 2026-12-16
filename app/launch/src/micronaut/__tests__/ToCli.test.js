@@ -9,6 +9,14 @@ describe('ToCli', () => {
     )
   })
 
+  it('keeps the case of the application name and package while lowercasing options', () => {
+    expect(
+      commandWith({ name: 'My_App-2', package: 'com.Example' }).toCli()
+    ).toBe(
+      'grails-forge-cli create-app --servlet=tomcat --jdk=25 --gorm=mongodb --reloading=devtools --features=grails-compile-static,grails-startup-progress com.Example.My_App-2'
+    )
+  })
+
   it('treats missing features as none', () => {
     ;[undefined, null].forEach((features) => {
       expect(commandWith({ features }).toCli()).toBe(

@@ -39,11 +39,11 @@ export default class ToCli {
     const args = Object.keys(opts).reduce((acc, key) => {
       const value = opts[key]
       if (value) {
-        acc.push(`--${key}=${value}`)
+        acc.push(`--${key}=${value.toLowerCase()}`)
       }
       return acc
     }, [])
 
-    return ['grails-forge-cli', command, ...args, applicationName].join(' ').toLowerCase()
+    return ['grails-forge-cli', command, ...args, applicationName].join(' ')
   }
 }
