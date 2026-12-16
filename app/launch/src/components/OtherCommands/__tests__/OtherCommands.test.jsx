@@ -35,7 +35,7 @@ afterEach(() => {
 })
 
 const openCommands = (onClose = vi.fn()) =>
-  render(<OtherCommandsWithOs open onClose={onClose} />)
+  render(<OtherCommandsWithOs onClose={onClose} />)
 
 describe('OtherCommands', () => {
   it('shows the CLI and cURL commands with a button to copy each', () => {
@@ -92,14 +92,6 @@ describe('OtherCommands', () => {
 
     expect(document.querySelector('.copy-to-clipboard')).toBeNull()
     expect(screen.getByText(messages.commands.windowsReserved)).toBeTruthy()
-  })
-
-  it('renders nothing while closed', () => {
-    render(<OtherCommandsWithOs open={false} onClose={vi.fn()} />)
-
-    expect(
-      screen.queryByText('Other ways to build this configuration.')
-    ).toBeNull()
   })
 
   it('closes from its Close button', () => {

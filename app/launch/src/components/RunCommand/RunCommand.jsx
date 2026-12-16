@@ -15,7 +15,7 @@ import { OS_WINDOWS } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
 import OsSelect from '../OsSelect'
 
-export default function RunCommand({ open, onClose, theme, os, onOsChange }) {
+export default function RunCommand({ onClose, theme, os, onOsChange }) {
   const createCommand = useCreateCommand()
 
   const problem = commandProblem(createCommand, os)
@@ -26,7 +26,7 @@ export default function RunCommand({ open, onClose, theme, os, onOsChange }) {
 
   return (
     <Dialog
-      open={Boolean(open)}
+      open
       onClose={onClose}
       maxWidth="md"
       fullWidth

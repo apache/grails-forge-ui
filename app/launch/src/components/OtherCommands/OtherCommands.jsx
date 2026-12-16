@@ -16,7 +16,6 @@ import CopyToClipboard from '../CopyToClipboard'
 import OsSelect from '../OsSelect'
 
 export default function OtherCommands({
-  open,
   onClose,
   theme,
   os,
@@ -43,7 +42,7 @@ export default function OtherCommands({
 
   return (
     <Dialog
-      open={Boolean(open)}
+      open
       onClose={onClose}
       maxWidth="md"
       fullWidth

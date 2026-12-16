@@ -99,7 +99,6 @@ const GenerateButtons = ({ disabled, theme, generateProject }) => {
           rebuild its commands on every change to the form */}
       {runCommandOpen && (
         <RunCommand
-          open
           onClose={() => setRunCommandOpen(false)}
           theme={theme}
           os={os}
@@ -108,7 +107,6 @@ const GenerateButtons = ({ disabled, theme, generateProject }) => {
       )}
       {commandsOpen && (
         <OtherCommands
-          open
           onClose={() => setCommandsOpen(false)}
           theme={theme}
           os={os}
