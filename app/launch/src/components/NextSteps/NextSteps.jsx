@@ -9,45 +9,21 @@ import {
 } from '@mui/material'
 import messages from '../../constants/messages.json'
 import { nameProblem } from '../../micronaut/creators/shellSafety'
-import { OS_WINDOWS, OS_NIX } from '../../utility'
+import ToNextSteps from '../../micronaut/creators/ToNextSteps'
 import CopyToClipboard from '../CopyToClipboard'
 import OsSelect, { initialOs } from '../OsSelect'
 
 // info.name is the name the archive was generated for, not the form's: the
-// form stays editable while the download runs. The commands follow the rules
-// of Run from Terminal: no command for a name that can't go into a shell or,
-// on Windows, a device name; cd ./name on Unix, as a bare name is looked up
-// in CDPATH first; and on Windows the folder in double quotes, which cmd and
-// PowerShell both take as one argument and which keep PowerShell from reading
-// a name like 1kb as a number, and .\gradlew.bat, as PowerShell runs nothing
-// from the current folder by a bare name.
+// form stays editable while the download runs.
 const NextSteps = ({ info, theme = 'light', onClose, onStartOver }) => {
   const { name } = info
   const [os, setOs] = useState(initialOs)
 
   const problem = nameProblem(name, os)
   const note = problem ? messages.commands[problem] : null
-
   const steps = useMemo(
-    () =>
-      [
-        {
-          action: 'Unzip the archive',
-          cmd: { [OS_NIX]: `unzip ${name}.zip` },
-        },
-        {
-          action: 'cd into the project',
-          cmd: { [OS_NIX]: `cd ./${name}`, [OS_WINDOWS]: `cd "${name}"` },
-        },
-        {
-          action: 'Run Application!',
-          cmd: {
-            [OS_NIX]: './gradlew bootRun',
-            [OS_WINDOWS]: '.\\gradlew.bat bootRun',
-          },
-        },
-      ].filter((step) => step.cmd[os]),
-    [name, os]
+    () => (problem ? [] : ToNextSteps.make(name, os) || []),
+    [name, os, problem]
   )
 
   return (
@@ -70,9 +46,9 @@ const NextSteps = ({ info, theme = 'light', onClose, onStartOver }) => {
             <div key={step.action} className="next-steps-wrapper">
               <h5 className="heading">{step.action}</h5>
               <Grid container className="next-steps-row">
-                <Grid className="text">{step.cmd[os]}</Grid>
+                <Grid className="text">{step.command}</Grid>
                 <Grid className="icon">
-                  <CopyToClipboard value={step.cmd[os]} />
+                  <CopyToClipboard value={step.command} />
                 </Grid>
               </Grid>
             </div>

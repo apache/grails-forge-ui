@@ -4,6 +4,7 @@ import {
   posixQuote,
   powerShellQuote,
 } from './shellSafety'
+import { cdCommand, runGradleCommand } from './ToNextSteps'
 
 // One line that downloads the project, unzips it and starts it, or null when
 // there is no Forge to download it from (no version selected yet) or the
@@ -43,8 +44,8 @@ export default class ToRunCommand {
       const fetchAndUnzip = `$ok = $false; try { curl.exe -fsSLo ${zip} ${powerShellQuote(url)}; if ($?) { Expand-Archive -ErrorAction Stop ${zip} .; $ok = $? } } finally { if (-not $ok) { Remove-Item -Recurse -Force ${folder} } }`
       const start = [
         `Remove-Item ${zip}`,
-        `cd ${folder}`,
-        `.\\gradlew.bat bootRun`,
+        cdCommand(name, OS_WINDOWS),
+        runGradleCommand(OS_WINDOWS),
       ].reduceRight((rest, step) => `${step}; if ($?) { ${rest} }`)
       return `mkdir ${folder} -ErrorAction Stop | Out-Null; if ($?) { ${fetchAndUnzip}; if ($ok) { ${start} } }`
     }
@@ -54,6 +55,6 @@ export default class ToRunCommand {
     // folder untouched. rm -f outlasts an rm -i alias (as for root on some
     // Linux distributions). cd ./name avoids CDPATH sending cd elsewhere.
     const zip = `${name}/${name}.zip`
-    return `command mkdir ${name} && { curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && rm -f ${zip} || { rm -rf ./${name}; false; }; } && cd ./${name} && ./gradlew bootRun`
+    return `command mkdir ${name} && { curl -fsSLo ${zip} ${posixQuote(url)} && unzip -q ${zip} && rm -f ${zip} || { rm -rf ./${name}; false; }; } && ${cdCommand(name, os)} && ${runGradleCommand(os)}`
   }
 }

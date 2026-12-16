@@ -93,11 +93,13 @@ it('enters the project by its path on Unix, so CDPATH cannot send cd elsewhere',
   expect(screen.getByText('./gradlew bootRun')).toBeTruthy()
 })
 
-it('quotes the folder and names gradlew.bat by its path on Windows', () => {
+it('shows PowerShell unzip, quoted cd and gradlew.bat steps on Windows', () => {
   showNextSteps('1kb')
   fireEvent.click(screen.getByRole('button', { name: 'Windows' }))
 
-  expect(screen.getByText('cd "1kb"')).toBeTruthy()
+  expect(screen.getByText('Unzip the archive')).toBeTruthy()
+  expect(screen.getByText("Expand-Archive '1kb.zip' .")).toBeTruthy()
+  expect(screen.getByText("cd '1kb'")).toBeTruthy()
   expect(screen.getByText('.\\gradlew.bat bootRun')).toBeTruthy()
 })
 
