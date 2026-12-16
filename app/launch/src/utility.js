@@ -104,24 +104,41 @@ export const responseHandler =
     return response[type]()
   }
 
+// Resolves once the text is on the clipboard and rejects when it isn't: the
+// browser can deny the Clipboard API, and execCommand returns false (or, where
+// it is missing, throws) when it copies nothing
 export const copyToClipboard = async (str) => {
   if (window.navigator.clipboard) {
     return window.navigator.clipboard.writeText(str)
   }
 
-  return new Promise((resolve, _reject) => {
-    const el = document.createElement('textarea')
-    el.value = str
-    el.setAttribute('readonly', '')
-    el.style.position = 'absolute'
-    el.style.left = '-9999px'
-    document.body.appendChild(el)
+  const previousFocus = document.activeElement
+  // Append inside an open dialog when there is one: MUI's focus trap pulls
+  // focus back from elements outside the dialog before execCommand runs
+  const container =
+    previousFocus?.closest?.('[role="dialog"]') ||
+    previousFocus?.querySelector?.('[role="dialog"]') ||
+    document.body
+  const el = document.createElement('textarea')
+  el.value = str
+  el.setAttribute('readonly', '')
+  el.style.position = 'absolute'
+  el.style.left = '-9999px'
+  container.appendChild(el)
+  let copied = false
+  try {
     el.focus()
     el.select()
-    document.execCommand('Copy')
-    setTimeout(() => {
-      document.body.removeChild(el)
-      resolve()
-    }, 0)
-  })
+    copied = document.execCommand('Copy')
+  } catch (error) {
+    copied = false
+  } finally {
+    container.removeChild(el)
+    if (previousFocus && typeof previousFocus.focus === 'function') {
+      previousFocus.focus()
+    }
+  }
+  if (!copied) {
+    throw new Error('The browser copied nothing to the clipboard')
+  }
 }

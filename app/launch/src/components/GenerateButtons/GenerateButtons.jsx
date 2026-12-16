@@ -12,17 +12,12 @@ import messages from '../../constants/messages.json'
 
 import { GENERATE_SHORTCUT } from '../../constants/shortcuts'
 import useKeyboardShortcuts from '../../hooks/useKeyboardShortcuts'
-import { useStarterForm } from '../../state/store'
+import { initialOs } from '../OsSelect'
 import OtherCommands from '../OtherCommands'
+import RunCommand from '../RunCommand'
 import { TooltipWrapper } from '../TooltipButton'
 
-const GenerateButtons = ({
-  disabled,
-  theme,
-  generateProject,
-  baseUrl,
-}) => {
-  const createPayload = useStarterForm()
+const GenerateButtons = ({ disabled, theme, generateProject }) => {
   const [anchorEl, setAnchorEl] = useState(null)
 
   useKeyboardShortcuts(GENERATE_SHORTCUT.keys, generateProject, disabled)
@@ -33,6 +28,21 @@ const GenerateButtons = ({
 
   const handleClose = () => {
     setAnchorEl(null)
+  }
+
+  // The dialogs live outside the menu: closing the menu unmounts its items,
+  // and the menu closes on a Tab pressed anywhere inside it, dialogs included.
+  // The OS picked in either is kept here, as they are mounted only while open.
+  const [os, setOs] = useState(initialOs)
+  const [runCommandOpen, setRunCommandOpen] = useState(false)
+  const handleRunCommand = () => {
+    handleClose()
+    setRunCommandOpen(true)
+  }
+  const [commandsOpen, setCommandsOpen] = useState(false)
+  const handleCommands = () => {
+    handleClose()
+    setCommandsOpen(true)
   }
 
   const handleDownload = (e) => {
@@ -71,20 +81,38 @@ const GenerateButtons = ({
           </MenuItem>
         </TooltipWrapper>
 
-        <OtherCommands
-          baseUrl={baseUrl}
-          createPayload={createPayload}
-          theme={theme}
-          trigger={
-            <MenuItem>
-              <ListItemIcon>
-                <Icon>code</Icon>
-              </ListItemIcon>
-              <ListItemText primary="Commands" />
-            </MenuItem>
-          }
-        />
+        <MenuItem onClick={handleRunCommand}>
+          <ListItemIcon>
+            <Icon>terminal</Icon>
+          </ListItemIcon>
+          <ListItemText primary="Run from Terminal" />
+        </MenuItem>
+
+        <MenuItem onClick={handleCommands}>
+          <ListItemIcon>
+            <Icon>code</Icon>
+          </ListItemIcon>
+          <ListItemText primary="Commands" />
+        </MenuItem>
       </Menu>
+      {/* Mounted only while open, as NextSteps is: a mounted dialog would
+          rebuild its commands on every change to the form */}
+      {runCommandOpen && (
+        <RunCommand
+          onClose={() => setRunCommandOpen(false)}
+          theme={theme}
+          os={os}
+          onOsChange={setOs}
+        />
+      )}
+      {commandsOpen && (
+        <OtherCommands
+          onClose={() => setCommandsOpen(false)}
+          theme={theme}
+          os={os}
+          onOsChange={setOs}
+        />
+      )}
     </>
   )
 }

@@ -2,6 +2,11 @@
   z-index: 3000;
 }
 
+.error-view {
+  /* The alert's text colour, white on its filled background */
+  --focus-ring: currentColor;
+}
+
 .clipboard {
   margin-top: 1em;
   display: flex;
