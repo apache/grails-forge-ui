@@ -8,10 +8,7 @@ import {
   Grid,
 } from '@mui/material'
 import messages from '../../constants/messages.json'
-import {
-  isShellSafeName,
-  isWindowsReservedName,
-} from '../../micronaut/creators/shellSafety'
+import { nameProblem } from '../../micronaut/creators/shellSafety'
 import { OS_WINDOWS, OS_NIX } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
 import OsSelect, { initialOs } from '../OsSelect'
@@ -28,11 +25,8 @@ const NextSteps = ({ info, theme = 'light', onClose, onStartOver }) => {
   const { name } = info
   const [os, setOs] = useState(initialOs)
 
-  const note = !isShellSafeName(name)
-    ? messages.commands.unsafe
-    : os === OS_WINDOWS && isWindowsReservedName(name)
-      ? messages.commands.windowsReserved
-      : null
+  const problem = nameProblem(name, os)
+  const note = problem ? messages.commands[problem] : null
 
   const steps = useMemo(
     () =>

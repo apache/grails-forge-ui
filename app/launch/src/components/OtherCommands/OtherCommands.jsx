@@ -9,7 +9,7 @@ import {
   Grid,
 } from '@mui/material'
 import messages from '../../constants/messages.json'
-import { isWindowsReservedName } from '../../micronaut/creators/shellSafety'
+import { commandProblem } from '../../micronaut/creators/shellSafety'
 import { useCreateCommand } from '../../state/store'
 import { OS_WINDOWS } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
@@ -23,28 +23,23 @@ export default function OtherCommands({
   onOsChange,
 }) {
   const createCommand = useCreateCommand()
-  const safe = createCommand.isShellSafe()
-  // Windows has no folder by a device name such as con, which the CLI would
-  // create too, so neither line is given for it there
-  const windowsReserved =
-    os === OS_WINDOWS && isWindowsReservedName(createCommand.name)
+  const problem = commandProblem(createCommand, os, { requireHost: false })
   // A command is null when it can't be given: for a configuration that
-  // can't go into a shell, and for cURL until a version gives it a host
+  // can't go into a shell, a Windows device name, or cURL until a version
+  // gives it a host
   const actions = useMemo(() => {
-    if (windowsReserved) return []
+    if (problem) return []
     return [
-      { link: createCommand.toCli(), title: 'Using the Grails CLI' },
+      { link: createCommand.toCli(os), title: 'Using the Grails CLI' },
       {
         link: createCommand.toCurl(os),
         title: os === OS_WINDOWS ? 'Using cURL in PowerShell' : 'Using cURL',
       },
     ].filter((action) => action.link)
-  }, [createCommand, os, windowsReserved])
-  const note = !safe
-    ? messages.commands.unsafe
-    : windowsReserved
-      ? messages.commands.windowsReserved
-      : !createCommand.baseUrl && messages.commands.noVersionCurl
+  }, [createCommand, os, problem])
+  const note = problem
+    ? messages.commands[problem]
+    : !createCommand.baseUrl && messages.commands.noVersionCurl
 
   return (
     <Dialog

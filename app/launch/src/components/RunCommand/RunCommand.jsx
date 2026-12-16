@@ -9,6 +9,7 @@ import {
 } from '@mui/material'
 
 import messages from '../../constants/messages.json'
+import { commandProblem } from '../../micronaut/creators/shellSafety'
 import { useCreateCommand } from '../../state/store'
 import { OS_WINDOWS } from '../../utility'
 import CopyToClipboard from '../CopyToClipboard'
@@ -17,9 +18,9 @@ import OsSelect from '../OsSelect'
 export default function RunCommand({ open, onClose, theme, os, onOsChange }) {
   const createCommand = useCreateCommand()
 
-  const command = createCommand.toRunCommand(os)
-  const { name, baseUrl } = createCommand
-  const { javaVersion } = createCommand
+  const problem = commandProblem(createCommand, os)
+  const command = problem ? null : createCommand.toRunCommand(os)
+  const { name, javaVersion } = createCommand
   const jdk =
     typeof javaVersion === 'string' ? javaVersion.replace('JDK_', '') : null
 
@@ -59,13 +60,7 @@ export default function RunCommand({ open, onClose, theme, os, onOsChange }) {
               </p>
             </>
           ) : (
-            <p className="run-command-note">
-              {!baseUrl
-                ? messages.commands.noVersion
-                : !createCommand.isShellSafe()
-                  ? messages.commands.unsafe
-                  : messages.commands.windowsReserved}
-            </p>
+            <p className="run-command-note">{messages.commands[problem]}</p>
           )}
         </div>
       </DialogContent>

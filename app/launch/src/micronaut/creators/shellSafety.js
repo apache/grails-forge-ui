@@ -1,3 +1,5 @@
+import { OS_WINDOWS } from '../../utility'
+
 // The form can be seeded from a shared link, so nothing reaches a command a
 // visitor pastes into a shell unless it is a value Forge itself would accept:
 // these match the application names, packages and options Forge generates.
@@ -44,6 +46,38 @@ const WINDOWS_RESERVED = /^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$/i
 
 export const isWindowsReservedName = (name) =>
   typeof name === 'string' && WINDOWS_RESERVED.test(name)
+
+// Why a project name alone cannot be put into a shell command (a key of
+// messages.commands), or null when it can
+export const nameProblem = (name, os) => {
+  if (!isShellSafeName(name)) {
+    return 'unsafe'
+  }
+  if (os === OS_WINDOWS && isWindowsReservedName(name)) {
+    return 'windowsReserved'
+  }
+  return null
+}
+
+// Why a configuration cannot be turned into a shell command (a key of
+// messages.commands), or null when it can. Shared by the creators and the
+// dialogs so they agree on the guard order and never guess a reason.
+export const commandProblem = (
+  createCommand,
+  os,
+  { requireHost = true } = {}
+) => {
+  if (requireHost && !createCommand.baseUrl) {
+    return 'noVersion'
+  }
+  if (!isShellSafe(createCommand)) {
+    return 'unsafe'
+  }
+  if (os === OS_WINDOWS && isWindowsReservedName(createCommand.name)) {
+    return 'windowsReserved'
+  }
+  return null
+}
 
 // POSIX shells: nothing inside single quotes is special but the quote itself
 export const posixQuote = (value) => `'${value.replace(/'/g, `'\\''`)}'`

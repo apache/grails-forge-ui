@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { OS_NIX, OS_WINDOWS } from '../../utility'
 import { commandWith, unsafeConfigurations } from './configurations'
 
 describe('ToCli', () => {
@@ -23,6 +24,13 @@ describe('ToCli', () => {
         commandWith({ features: {} }).toCli()
       )
     })
+  })
+
+  it('gets no Windows command for a name Windows keeps for a device', () => {
+    expect(commandWith({ name: 'con' }).toCli(OS_WINDOWS)).toBeNull()
+    expect(commandWith({ name: 'con' }).toCli(OS_NIX)).toContain(
+      'com.example.con'
+    )
   })
 
   describe('a configuration seeded from a shared link', () => {

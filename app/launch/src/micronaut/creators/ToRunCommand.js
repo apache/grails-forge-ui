@@ -1,7 +1,6 @@
 import { OS_WINDOWS } from '../../utility'
 import {
-  isShellSafe,
-  isWindowsReservedName,
+  commandProblem,
   posixQuote,
   powerShellQuote,
 } from './shellSafety'
@@ -23,16 +22,13 @@ import {
 // 1024), so there every path is quoted.
 export default class ToRunCommand {
   static make(createCommand, os) {
-    if (!createCommand.baseUrl || !isShellSafe(createCommand)) {
+    if (commandProblem(createCommand, os)) {
       return null
     }
     const { name } = createCommand
     const url = createCommand.toUrl('create')
 
     if (os === OS_WINDOWS) {
-      if (isWindowsReservedName(name)) {
-        return null
-      }
       const [folder, zip] = [name, `${name}\\${name}.zip`].map(powerShellQuote)
       // PowerShell, the default Windows shell. Windows PowerShell 5.1 has no &&,
       // so each step runs only if ($?) says the one before it succeeded: a ;

@@ -34,8 +34,8 @@ export class CreateCommand {
     return ToUrl.make(this, prefix)
   }
 
-  toCli() {
-    return ToCli.make(this)
+  toCli(os) {
+    return ToCli.make(this, os)
   }
 
   toCurl(os) {
