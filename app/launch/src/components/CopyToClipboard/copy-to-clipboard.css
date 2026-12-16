@@ -1,9 +1,15 @@
-.copy-to-clipboard {
+.copy-to-clipboard-wrapper {
   position: relative;
-  display: flex;
+  display: inline-flex;
+  align-items: center;
 }
 
-.copy-to-clipboard .copied {
+.copy-to-clipboard {
+  display: flex;
+  align-items: center;
+}
+
+.copy-to-clipboard-wrapper .copied {
   position: absolute;
   left: -5em;
   background: rgb(48, 48, 48);
@@ -12,12 +18,13 @@
   border-radius: 2px;
   opacity: 0;
   transition: opacity 0.5s ease;
+  pointer-events: none;
 }
 
-.copy-to-clipboard .copied.active {
+.copy-to-clipboard-wrapper .copied.active {
   opacity: 1;
 }
 
-.copy-to-clipboard .copied.failed {
+.copy-to-clipboard-wrapper .copied.failed {
   background: var(--theme-danger);
 }

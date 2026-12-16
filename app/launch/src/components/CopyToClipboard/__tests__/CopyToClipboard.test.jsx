@@ -103,4 +103,19 @@ describe('CopyToClipboard', () => {
 
     expect(message().classList).not.toContain('active')
   })
+
+  it('announces the copy result in a live region without polluting the button name', async () => {
+    useClipboard(vi.fn(() => Promise.resolve()))
+    render(<CopyToClipboard value="demo">Copy the details</CopyToClipboard>)
+
+    const button = screen.getByRole('button', { name: 'Copy the details' })
+    expect(screen.getByRole('status').textContent).toBe('')
+
+    fireEvent.click(button)
+
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('Copied!')
+    )
+    expect(button.textContent).toBe('Copy the details')
+  })
 })

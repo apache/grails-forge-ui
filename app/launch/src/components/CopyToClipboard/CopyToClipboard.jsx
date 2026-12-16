@@ -11,6 +11,7 @@ const CopyToClipboard = ({
   value,
   copiedMessage = 'Copied!',
   failedMessage = 'Copy failed',
+  className,
   children,
 }) => {
   // What the last copy did, and for which value: the message shows only once
@@ -55,19 +56,27 @@ const CopyToClipboard = ({
       ? AssignmentTurnedInIcon
       : AssignmentLateIcon
 
+  const statusText = shown
+    ? shown.copied
+      ? copiedMessage
+      : failedMessage
+    : ''
+
   return (
-    <button
-      type="button"
-      className="plain-button copy-to-clipboard"
-      aria-label={children ? undefined : 'Copy to clipboard'}
-      onClick={onClick}
-    >
-      <span className={copyClass.join(' ')}>
-        {shown && !shown.copied ? failedMessage : copiedMessage}
+    <span className="copy-to-clipboard-wrapper">
+      <span role="status" className={copyClass.join(' ')}>
+        {statusText}
       </span>
-      {children}
-      <Icon />
-    </button>
+      <button
+        type="button"
+        className={`plain-button copy-to-clipboard${className ? ` ${className}` : ''}`}
+        aria-label={children ? undefined : 'Copy to clipboard'}
+        onClick={onClick}
+      >
+        {children}
+        <Icon aria-hidden="true" />
+      </button>
+    </span>
   )
 }
 
