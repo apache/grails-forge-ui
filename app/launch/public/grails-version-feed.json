@@ -34,6 +34,31 @@
             "key": "OLDER",
             "baseUrl": "https://older.grails.org",
             "order": 6
+        },
+        {
+            "key": "APPLE",
+            "baseUrl": "https://apple.grails.org",
+            "order": 7
+        },
+        {
+            "key": "PEAR",
+            "baseUrl": "https://pear.grails.org",
+            "order": 8
+        },
+        {
+            "key": "BANANA",
+            "baseUrl": "https://banana.grails.org",
+            "order": 9
+        },
+        {
+            "key": "CHERRY",
+            "baseUrl": "https://cherry.grails.org",
+            "order": 10
+        },
+        {
+            "key": "GRAPE",
+            "baseUrl": "https://grape.grails.org",
+            "order": 11
         }
     ]
 }
