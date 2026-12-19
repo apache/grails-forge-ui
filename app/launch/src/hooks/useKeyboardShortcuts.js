@@ -2,8 +2,15 @@ import { useCallback, useEffect, useRef } from 'react'
 
 const IGNORE_TAGS = ['INPUT', 'TEXTAREA']
 
+// Shortcuts act on the main page. While a dialog has focus (MUI moves focus
+// into one when it opens) they would change the form behind it or open
+// another dialog over it, so they wait until it closes.
+const DIALOG = '.MuiDialog-root, [role="dialog"]'
+
 function shouldIgnore(target) {
-  return IGNORE_TAGS.includes(target.tagName)
+  return (
+    IGNORE_TAGS.includes(target.tagName) || Boolean(target.closest?.(DIALOG))
+  )
 }
 
 const DISABLED_FN = () => {}
@@ -45,9 +52,12 @@ export default function useKeyboardShortcuts(
 
   const onKeyUp = useCallback(
     (event) => {
-      const { keyCode, repeat, target } = event
+      const { keyCode, repeat } = event
 
-      if (repeat || shouldIgnore(target) || !activeKeys.current.has(keyCode)) {
+      // Always forget a released key, wherever focus is. A shortcut that
+      // opens a dialog is released inside it, and keeping its keys would
+      // block every shortcut after the dialog closes.
+      if (repeat || !activeKeys.current.has(keyCode)) {
         return
       }
       activeKeys.current.delete(keyCode)

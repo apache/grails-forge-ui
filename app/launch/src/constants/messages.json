@@ -4,6 +4,8 @@
     },
     "tooltips": {
         "diff": "Show the changes that the selected features have on an application generated without any features selected",
+        "upgrade": "See what changes in this application when upgrading from one Grails version to another",
+        "downloadPatch": "Download the changes as a patch you can apply to a project with git apply",
         "features": "Choose the features you would like included in the application",
         "generate": "Download a zip file of the application",
         "preview": "Explore the application source files with the selected options and features to see what will be generated",
