@@ -415,12 +415,16 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
   const [showBinaries, setShowBinaries] = useState(false)
   const [copied, setCopied] = useState(false)
   const copyTimer = useRef(null)
+  const copyRequestId = useRef(0)
+  const patchRef = useRef(null)
   const patchBodyRef = useRef(null)
+  const mountedShowing = useRef(false)
   // Bumped by Retry to send the failed requests again
   const [attempt, setAttempt] = useState(0)
 
   useEffect(
     () => () => {
+      copyRequestId.current += 1
       if (copyTimer.current) clearTimeout(copyTimer.current)
     },
     []
@@ -490,15 +494,17 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
     }
   }, [from, to, samePair, basisReady, basis, seed, attempt])
 
-  // Scroll the diff pane back to the top and clear copy confirmation when
-  // switching between files
+  // Reset the diff scroll position when switching between files: desktop
+  // scrolls inside .upgrade-patch-body while phones scroll .upgrade-content.
   useEffect(() => {
-    patchBodyRef.current?.scrollTo?.({ top: 0, left: 0 })
-    if (copyTimer.current) {
-      clearTimeout(copyTimer.current)
-      copyTimer.current = null
+    if (!mountedShowing.current) {
+      mountedShowing.current = true
+      return
     }
-    setCopied(false)
+    patchBodyRef.current?.scrollTo?.({ top: 0, left: 0 })
+    if (window.matchMedia?.('(max-width: 600px)').matches) {
+      patchRef.current?.scrollIntoView?.({ block: 'start' })
+    }
   }, [showing])
 
   const error = samePair ? null : comparison.error
@@ -617,13 +623,29 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
 
   const shownPatch = shownFile ? shownFile.patch : patch
   const canCopyPatch = Boolean(shownPatch && !loading && !shownFile?.binary)
+
+  // Clear copy feedback and invalidate any in-flight clipboard write whenever
+  // the displayed patch changes (switching files, versions, or settings)
+  useEffect(() => {
+    copyRequestId.current += 1
+    if (copyTimer.current) {
+      clearTimeout(copyTimer.current)
+      copyTimer.current = null
+    }
+    setCopied(false)
+  }, [shownPatch])
+
   const handleCopyPatch = () => {
     if (!canCopyPatch) return
+    const requestId = ++copyRequestId.current
     Promise.resolve(copyToClipboard(shownPatch))
       .then(() => {
+        if (copyRequestId.current !== requestId) return
         setCopied(true)
         if (copyTimer.current) clearTimeout(copyTimer.current)
-        copyTimer.current = setTimeout(() => setCopied(false), 2500)
+        copyTimer.current = setTimeout(() => {
+          if (copyRequestId.current === requestId) setCopied(false)
+        }, 2500)
       })
       .catch(() => {})
   }
@@ -909,7 +931,7 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
               </div>
             )}
           </div>
-          <div className="upgrade-patch">
+          <div className="upgrade-patch" ref={patchRef}>
             {result && result.files.length > 0 && (
               <PatchHeader
                 shownFile={shownFile}

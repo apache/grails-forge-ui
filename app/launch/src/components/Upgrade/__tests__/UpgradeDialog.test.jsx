@@ -570,6 +570,62 @@ describe('UpgradeDialog', () => {
     expect(writeText.mock.calls[1][0]).not.toContain('logback-spring.xml')
   })
 
+  it('ignores stale copy completions and clears Copied when the patch changes', async () => {
+    let resolveCopy
+    const writeText = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveCopy = resolve
+        })
+    )
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    // Start copying the full patch, then switch to one file before it resolves
+    fireEvent.click(screen.getByRole('button', { name: 'Copy patch' }))
+    fireEvent.click(screen.getByTitle('gradle.properties'))
+    resolveCopy()
+    await Promise.resolve()
+
+    expect(
+      screen.getByRole('button', { name: 'Copy patch' })
+    ).toBeInTheDocument()
+
+    // Copy the single file's patch, then swap versions so the patch changes
+    writeText.mockResolvedValueOnce(undefined)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy patch' }))
+    await screen.findByRole('button', { name: 'Copied' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Swap versions' }))
+    await waitFor(() => expect(patchText()).toContain('+grailsVersion=7.1.8'))
+    expect(
+      screen.getByRole('button', { name: 'Copy patch' })
+    ).toBeInTheDocument()
+  })
+
+  it('scrolls the patch section into view on narrow viewports when switching files', async () => {
+    const originalMatchMedia = window.matchMedia
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true })
+    const scrollIntoView = vi.fn()
+    try {
+      render(<UpgradeDialog />)
+      await screen.findByText('3 files changed')
+
+      const patchPane = document.querySelector('.upgrade-patch')
+      patchPane.scrollIntoView = scrollIntoView
+
+      fireEvent.click(screen.getByTitle('gradle.properties'))
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+    } finally {
+      window.matchMedia = originalMatchMedia
+    }
+  })
+
   it('expands the list of omitted binary or executable files', async () => {
     render(<UpgradeDialog />)
     await screen.findByText('3 files changed')

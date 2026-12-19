@@ -3,9 +3,11 @@
   --upgrade-border: rgb(0 0 0 / 12%);
   --upgrade-surface: #ffffff;
   --upgrade-subtle-bg: rgb(0 0 0 / 4%);
+  --upgrade-header-bg: #f6f8fa;
   --upgrade-code-bg: #ffffff;
   --upgrade-change-bg: rgb(198 144 38 / 10%);
   --upgrade-change-border: #c69026;
+  --upgrade-change-text: #7c5100;
   --upgrade-badge-bg: rgb(0 0 0 / 6%);
   --upgrade-add-bg: rgb(45 164 78 / 12%);
   --upgrade-del-bg: rgb(229 83 75 / 12%);
@@ -18,15 +20,26 @@
   --upgrade-border: rgb(255 255 255 / 16%);
   --upgrade-surface: #121212;
   --upgrade-subtle-bg: rgb(255 255 255 / 6%);
+  --upgrade-header-bg: #252526;
   --upgrade-code-bg: #1e1e1e;
   --upgrade-change-bg: rgb(198 144 38 / 16%);
   --upgrade-change-border: #d9a441;
+  --upgrade-change-text: #f2c56b;
   --upgrade-badge-bg: rgb(255 255 255 / 10%);
   --upgrade-add-bg: rgb(45 164 78 / 20%);
   --upgrade-del-bg: rgb(229 83 75 / 22%);
   --upgrade-chip-bg: rgb(255 255 255 / 11%);
   --upgrade-chip-warn-bg: rgb(255 167 38 / 18%);
   --upgrade-chip-warn-color: #ffb74d;
+}
+
+.MuiDialog-paper.upgrade.dark .MuiButton-text {
+  color: #90caf9;
+}
+
+.MuiDialog-paper.upgrade.dark .MuiButton-text.Mui-disabled,
+.MuiDialog-paper.upgrade.dark .MuiIconButton-root.Mui-disabled {
+  color: rgb(255 255 255 / 30%);
 }
 
 /* Full screen: undo the sizing modal-overrides.css gives every dialog */
@@ -195,7 +208,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--upgrade-change-bg);
-  color: var(--upgrade-change-border);
+  color: var(--upgrade-change-text);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -391,7 +404,7 @@ input[type='text'].upgrade-filter-input {
   gap: 8px 12px;
   padding: 8px 14px;
   border-bottom: 1px solid var(--upgrade-border);
-  background: var(--upgrade-subtle-bg);
+  background: var(--upgrade-header-bg);
   flex-shrink: 0;
 }
 
@@ -548,12 +561,18 @@ input[type='text'].upgrade-filter-input {
   padding: 10px 24px;
 }
 
+.MuiDialogActions-root.upgrade-actions .MuiButton-root {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* Left of the dialog actions, saying what the patch cannot hold */
 .upgrade-binaries-wrap {
   display: flex;
+  flex: 1;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 2px 8px;
   margin-right: auto;
   min-width: 0;
 }
@@ -565,7 +584,7 @@ input[type='text'].upgrade-filter-input {
 
 .MuiButton-root.upgrade-binaries-toggle {
   min-width: 0;
-  padding: 0 6px;
+  padding: 2px 6px;
   text-transform: none;
   white-space: nowrap;
 }
@@ -598,6 +617,12 @@ input[type='text'].upgrade-filter-input {
 
   .upgrade-patch {
     border-top: 1px solid var(--upgrade-border);
+  }
+
+  .upgrade-patch-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
   }
 
   .upgrade-patch-body {
