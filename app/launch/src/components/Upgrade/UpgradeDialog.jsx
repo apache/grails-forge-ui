@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 
 import {
@@ -30,11 +30,16 @@ import {
   toPatch,
 } from '../../helpers/versionDiff'
 import { useAppStore, useAvailableVersions } from '../../state/store'
-import { downloadBlob } from '../../utility'
+import { copyToClipboard, downloadBlob } from '../../utility'
 import Select from '../Select'
 import { TooltipWrapper } from '../TooltipButton'
 import { compareApplications, versionError } from './compareApplications'
-import { buildFileTree, DIRECTORY_PREFIX, directoryIds } from './fileTree'
+import {
+  buildFileTree,
+  DIRECTORY_PREFIX,
+  directoryIds,
+  flattenTreeFiles,
+} from './fileTree'
 import './upgrade.css'
 
 const STATUS = {
@@ -43,18 +48,54 @@ const STATUS = {
   modified: { icon: 'edit', label: 'Modified' },
 }
 
-// Darcula only shades changed lines, and its grey for deleted ones is hard to
-// tell from its green for inserted ones. Colour both so they read apart.
+// Prism's default light theme leaves deleted and inserted lines unshaded in
+// magenta/olive, which is hard to scan. Shade both and highlight hunk headers
+// with WCAG AAA (>= 7:1) contrast pairs.
+const LIGHT_DIFF_STYLE = {
+  ...prism,
+  'pre[class*="language-"]': {
+    ...prism['pre[class*="language-"]'],
+    background: '#ffffff',
+    color: '#1f2328',
+  },
+  'code[class*="language-"]': {
+    ...prism['code[class*="language-"]'],
+    background: 'transparent',
+    color: '#1f2328',
+  },
+  deleted: { background: '#ffebe9', color: '#7a071b' },
+  inserted: { background: '#e6ffec', color: '#0b4f21' },
+  coord: { background: '#ddf4ff', color: '#043d87' },
+}
+
+// Astigmatism-safe dark diff palette: avoids pure #000000/#ffffff halation and
+// neon glare by pairing soft off-white/pastel foregrounds with muted charcoal
+// and tinted surfaces while maintaining WCAG AAA (>= 7:1) contrast.
 const DARK_DIFF_STYLE = {
   ...darcula,
-  deleted: { background: '#4b1818', color: '#ffa198' },
-  inserted: { background: '#1f3d2a', color: '#7ee787' },
+  'pre[class*="language-"]': {
+    ...darcula['pre[class*="language-"]'],
+    background: '#1b1e24',
+    color: '#e2e6ed',
+  },
+  'code[class*="language-"]': {
+    ...darcula['code[class*="language-"]'],
+    background: 'transparent',
+    color: '#e2e6ed',
+  },
+  deleted: { background: '#3b1c22', color: '#ffd4d8' },
+  inserted: { background: '#183326', color: '#c9f5d8' },
+  coord: { background: '#1a2b40', color: '#c7e0ff' },
 }
 
 const versionLabel = (option) =>
   option.supported === false
     ? `${option.version} (unsupported)`
     : option.version
+
+const labelForSetting = (options, select, value) =>
+  options?.[select]?.options?.find((option) => option.value === value)?.label ??
+  value
 
 /**
  * What a setting becomes in the upgraded application, and why, for showing
@@ -163,8 +204,7 @@ const FOLDER_ICONS = {
  * starts expanded, and the tree starts over when the set of directories
  * changes so new ones open too.
  */
-function FileTree({ files, showing, onShow }) {
-  const nodes = useMemo(() => buildFileTree(files), [files])
+function FileTree({ nodes, showing, onShow }) {
   const directories = useMemo(() => directoryIds(nodes), [nodes])
 
   const onSelect = (_event, itemId) => {
@@ -193,6 +233,139 @@ function FileTree({ files, showing, onShow }) {
       />
       {nodes.map(renderNode)}
     </SimpleTreeView>
+  )
+}
+
+/**
+ * Sticky header above the diff viewer showing the current file or aggregate
+ * selection, previous/next file stepping, and one-click patch copy.
+ */
+function PatchHeader({
+  shownFile,
+  totalFiles,
+  fileIndex,
+  fileCount,
+  canCopy,
+  copied,
+  onPrev,
+  onNext,
+  onShowAll,
+  onCopy,
+}) {
+  const status = shownFile ? STATUS[shownFile.status] : null
+  const hasPrev = fileIndex > 0
+  const hasNext =
+    fileCount > 0 && (fileIndex === -1 || fileIndex < fileCount - 1)
+
+  return (
+    <div className="upgrade-patch-header">
+      <div className="upgrade-patch-title">
+        {shownFile ? (
+          <>
+            <Icon
+              className={`upgrade-status upgrade-status-${shownFile.status}`}
+              aria-hidden="true"
+            >
+              {status.icon}
+            </Icon>
+            <span className="upgrade-patch-path" title={shownFile.path}>
+              {shownFile.path}
+            </span>
+            <span className="upgrade-patch-file-stats">
+              {shownFile.binary ? (
+                <span className="upgrade-stat-badge">binary</span>
+              ) : (
+                <>
+                  <span className="upgrade-stat-badge upgrade-additions">
+                    +{shownFile.additions}
+                  </span>
+                  <span className="upgrade-stat-badge upgrade-deletions">
+                    −{shownFile.deletions}
+                  </span>
+                </>
+              )}
+            </span>
+          </>
+        ) : (
+          <>
+            <Icon className="upgrade-patch-all-icon" aria-hidden="true">
+              list
+            </Icon>
+            <span className="upgrade-patch-label">All changes</span>
+            <span className="upgrade-stat-badge">
+              {totalFiles === 1 ? '1 file' : `${totalFiles} files`}
+            </span>
+          </>
+        )}
+      </div>
+
+      <div className="upgrade-patch-actions">
+        {fileCount > 0 && (
+          <div className="upgrade-file-nav">
+            {fileIndex >= 0 && (
+              <span className="upgrade-file-position">
+                {`${fileIndex + 1} / ${fileCount}`}
+              </span>
+            )}
+            <TooltipWrapper tooltip="Previous changed file">
+              <span>
+                <IconButton
+                  size="small"
+                  color="inherit"
+                  aria-label="Previous changed file"
+                  onClick={onPrev}
+                  disabled={!hasPrev}
+                >
+                  <Icon>chevron_left</Icon>
+                </IconButton>
+              </span>
+            </TooltipWrapper>
+            <TooltipWrapper tooltip="Next changed file">
+              <span>
+                <IconButton
+                  size="small"
+                  color="inherit"
+                  aria-label="Next changed file"
+                  onClick={onNext}
+                  disabled={!hasNext}
+                >
+                  <Icon>chevron_right</Icon>
+                </IconButton>
+              </span>
+            </TooltipWrapper>
+          </div>
+        )}
+        {shownFile && (
+          <Button
+            size="small"
+            className="upgrade-patch-action"
+            onClick={onShowAll}
+          >
+            Show all
+          </Button>
+        )}
+        <TooltipWrapper tooltip={messages.tooltips.copyPatch}>
+          <span>
+            <Button
+              size="small"
+              className="upgrade-patch-action"
+              onClick={onCopy}
+              disabled={!canCopy}
+              startIcon={
+                <Icon aria-hidden="true">
+                  {copied ? 'check' : 'content_copy'}
+                </Icon>
+              }
+            >
+              {copied ? 'Copied' : 'Copy patch'}
+            </Button>
+          </span>
+        </TooltipWrapper>
+        <span className="upgrade-sr-only" aria-live="polite">
+          {copied ? 'Patch copied to clipboard' : ''}
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -243,8 +416,25 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
     error: null,
   })
   const [showing, setShowing] = useState(null)
+  const [fileFilter, setFileFilter] = useState('')
+  const [settingsOpen, setSettingsOpen] = useState(true)
+  const [showBinaries, setShowBinaries] = useState(false)
+  const [copiedPatch, setCopiedPatch] = useState(null)
+  const copyTimer = useRef(null)
+  const copyRequestId = useRef(0)
+  const patchRef = useRef(null)
+  const patchBodyRef = useRef(null)
+  const mountedShowing = useRef(false)
   // Bumped by Retry to send the failed requests again
   const [attempt, setAttempt] = useState(0)
+
+  useEffect(
+    () => () => {
+      copyRequestId.current += 1
+      if (copyTimer.current) clearTimeout(copyTimer.current)
+    },
+    []
+  )
 
   const { from, to } = pair
   const samePair = Boolean(from && to && from.value === to.value)
@@ -310,6 +500,19 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
     }
   }, [from, to, samePair, basisReady, basis, seed, attempt])
 
+  // Reset the diff scroll position when switching between files: desktop
+  // scrolls inside .upgrade-patch-body while phones scroll .upgrade-content.
+  useEffect(() => {
+    if (!mountedShowing.current) {
+      mountedShowing.current = true
+      return
+    }
+    patchBodyRef.current?.scrollTo?.({ top: 0, left: 0 })
+    if (window.matchMedia?.('(max-width: 600px)').matches) {
+      patchRef.current?.scrollIntoView?.({ block: 'start' })
+    }
+  }, [showing])
+
   const error = samePair ? null : comparison.error
   const result = samePair ? null : comparison.result
   const loading =
@@ -328,7 +531,34 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
       ),
     [result]
   )
+  const normalizedFilter = fileFilter.trim().toLowerCase()
+  const filteredFiles = useMemo(() => {
+    const files = result?.files ?? []
+    if (!normalizedFilter) return files
+    return files.filter((file) =>
+      file.path.toLowerCase().includes(normalizedFilter)
+    )
+  }, [result, normalizedFilter])
+  const treeNodes = useMemo(() => buildFileTree(filteredFiles), [filteredFiles])
+  const orderedFiles = useMemo(() => flattenTreeFiles(treeNodes), [treeNodes])
+  const currentFileIndex = shownFile
+    ? orderedFiles.findIndex((file) => file.path === shownFile.path)
+    : -1
+
   const featureNames = Object.keys(seed.form.features ?? {})
+  const droppedFeatures = useMemo(() => {
+    if (!result || loading) return {}
+    const byName = {}
+    for (const side of [result.from, result.to]) {
+      for (const name of side.dropped) {
+        byName[name] = byName[name]
+          ? [...byName[name], side.version.version]
+          : [side.version.version]
+      }
+    }
+    return byName
+  }, [result, loading])
+
   // How the upgraded application's settings differ, keyed by field. Hidden
   // while a comparison runs, as they may belong to the previous one.
   const changes = useMemo(
@@ -338,6 +568,18 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
       ),
     [loading, result]
   )
+  const changeCount = Object.keys(changes).length
+
+  const collapsedSummary = useMemo(() => {
+    if (!basis.options || !basis.settings) return ''
+    return OPTION_FIELDS.map(({ field, select }) =>
+      basis.options[select]
+        ? labelForSetting(basis.options, select, basis.settings[field])
+        : null
+    )
+      .filter(Boolean)
+      .join(' · ')
+  }, [basis])
 
   // A failure belongs to the versions it came from
   const clearError = () =>
@@ -371,13 +613,56 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
       chosen: { ...previous.chosen, [field]: true },
     }))
 
+  const showPreviousFile = () => {
+    if (currentFileIndex > 0) {
+      setShowing(orderedFiles[currentFileIndex - 1].path)
+    }
+  }
+  const showNextFile = () => {
+    if (orderedFiles.length === 0) return
+    if (currentFileIndex === -1) {
+      setShowing(orderedFiles[0].path)
+    } else if (currentFileIndex < orderedFiles.length - 1) {
+      setShowing(orderedFiles[currentFileIndex + 1].path)
+    }
+  }
+
   const shownPatch = shownFile ? shownFile.patch : patch
+  const canCopyPatch = Boolean(shownPatch && !loading && !shownFile?.binary)
+  const copied = Boolean(shownPatch && copiedPatch === shownPatch)
+
+  // Invalidate any in-flight clipboard write whenever the displayed patch
+  // changes so stale completions cannot mark a newer patch as copied
+  useEffect(() => {
+    copyRequestId.current += 1
+    if (copyTimer.current) {
+      clearTimeout(copyTimer.current)
+      copyTimer.current = null
+    }
+  }, [shownPatch])
+
+  const handleCopyPatch = () => {
+    if (!canCopyPatch) return
+    const targetPatch = shownPatch
+    const requestId = ++copyRequestId.current
+    Promise.resolve(copyToClipboard(targetPatch))
+      .then(() => {
+        if (copyRequestId.current !== requestId) return
+        setCopiedPatch(targetPatch)
+        if (copyTimer.current) clearTimeout(copyTimer.current)
+        copyTimer.current = setTimeout(() => {
+          if (copyRequestId.current === requestId) setCopiedPatch(null)
+        }, 2500)
+      })
+      .catch(() => {})
+  }
+
   const highlighted = useMemo(
     () => (
       <SyntaxHighlighter
         className="codePreview"
         language="diff"
-        style={theme === 'light' ? prism : DARK_DIFF_STYLE}
+        style={theme === 'light' ? LIGHT_DIFF_STYLE : DARK_DIFF_STYLE}
       >
         {shownPatch ?? ''}
       </SyntaxHighlighter>
@@ -424,14 +709,18 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
             value={from?.value}
             onChange={chooseVersion('from')}
           />
-          <IconButton
-            color="inherit"
-            aria-label="Swap versions"
-            onClick={swap}
-            disabled={!from || !to}
-          >
-            <Icon>swap_horiz</Icon>
-          </IconButton>
+          <TooltipWrapper tooltip={messages.tooltips.swapVersions}>
+            <span className="upgrade-swap">
+              <IconButton
+                color="inherit"
+                aria-label="Swap versions"
+                onClick={swap}
+                disabled={!from || !to}
+              >
+                <Icon>swap_horiz</Icon>
+              </IconButton>
+            </span>
+          </TooltipWrapper>
           <Select
             name="upgradeTo"
             label="To"
@@ -441,11 +730,17 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
           />
           {result && !loading && (
             <span className="upgrade-summary" aria-live="polite">
-              {result.files.length === 1
-                ? '1 file changed'
-                : `${result.files.length} files changed`}
-              <span className="upgrade-additions">+{totals.additions}</span>
-              <span className="upgrade-deletions">−{totals.deletions}</span>
+              <span className="upgrade-summary-count">
+                {result.files.length === 1
+                  ? '1 file changed'
+                  : `${result.files.length} files changed`}
+              </span>
+              <span className="upgrade-stat-badge upgrade-additions">
+                +{totals.additions}
+              </span>
+              <span className="upgrade-stat-badge upgrade-deletions">
+                −{totals.deletions}
+              </span>
             </span>
           )}
         </div>
@@ -488,55 +783,150 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
               className="upgrade-settings"
               aria-labelledby="upgrade-settings-heading"
             >
-              <h3 id="upgrade-settings-heading" className="upgrade-heading">
-                {from
-                  ? `Your application on Grails ${from.version}`
-                  : 'Your application'}
-              </h3>
-              {basis.options &&
-                OPTION_FIELDS.map(({ field, select, label }) => {
-                  const choices = basis.options[select]?.options
-                  if (!choices) return null
-                  return (
-                    <div key={field}>
-                      <Select
-                        name={`upgrade-${field}`}
-                        label={label}
-                        options={choices.map(({ value, label }) => ({
-                          value,
-                          label,
-                        }))}
-                        value={basis.settings?.[field]}
-                        onChange={changeSetting(field)}
-                      />
-                      {changes[field] && (
-                        <SettingChange
-                          setting={changes[field]}
-                          to={result.to.version}
-                          onKeep={keepSetting}
-                        />
-                      )}
-                    </div>
-                  )
-                })}
-              <div className="upgrade-features">
-                <span className="upgrade-label">Features</span>
-                {featureNames.length ? (
-                  <span>{featureNames.join(', ')}</span>
-                ) : (
-                  <span className="upgrade-muted">
-                    None added. Choose them with Features on the main form.
-                  </span>
-                )}
+              <div className="upgrade-settings-header">
+                <h3 id="upgrade-settings-heading" className="upgrade-heading">
+                  {from
+                    ? `Your application on Grails ${from.version}`
+                    : 'Your application'}
+                </h3>
+                <Button
+                  size="small"
+                  className="upgrade-settings-toggle"
+                  aria-expanded={settingsOpen}
+                  aria-controls="upgrade-settings-body"
+                  onClick={() => setSettingsOpen((open) => !open)}
+                  endIcon={
+                    <Icon aria-hidden="true">
+                      {settingsOpen ? 'expand_less' : 'expand_more'}
+                    </Icon>
+                  }
+                >
+                  {settingsOpen ? 'Hide' : 'Edit'}
+                </Button>
               </div>
+              {!settingsOpen && collapsedSummary && (
+                <div className="upgrade-settings-summary">
+                  <span>{collapsedSummary}</span>
+                  {changeCount > 0 && result && (
+                    <span className="upgrade-settings-diff-badge">
+                      {`${changeCount} ${changeCount === 1 ? 'setting changes' : 'settings change'} on ${result.to.version.version}`}
+                    </span>
+                  )}
+                </div>
+              )}
+              {settingsOpen && (
+                <div
+                  id="upgrade-settings-body"
+                  className="upgrade-settings-fields"
+                >
+                  {basis.options &&
+                    OPTION_FIELDS.map(({ field, select, label }) => {
+                      const choices = basis.options[select]?.options
+                      if (!choices) return null
+                      return (
+                        <div key={field}>
+                          <Select
+                            name={`upgrade-${field}`}
+                            label={label}
+                            options={choices.map(({ value, label }) => ({
+                              value,
+                              label,
+                            }))}
+                            value={basis.settings?.[field]}
+                            onChange={changeSetting(field)}
+                          />
+                          {changes[field] && (
+                            <SettingChange
+                              setting={changes[field]}
+                              to={result.to.version}
+                              onKeep={keepSetting}
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
+                  <div className="upgrade-features">
+                    <span className="upgrade-label">Features</span>
+                    {featureNames.length ? (
+                      <ul
+                        className="upgrade-feature-list"
+                        aria-label="Selected features"
+                      >
+                        {featureNames.map((name) => {
+                          const missing = droppedFeatures[name]
+                          return (
+                            <li
+                              key={name}
+                              className={`upgrade-feature-chip${missing ? ' upgrade-feature-dropped' : ''}`}
+                              title={
+                                missing
+                                  ? `Not offered on Grails ${missing.join(', ')}`
+                                  : undefined
+                              }
+                            >
+                              {name}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    ) : (
+                      <span className="upgrade-muted">
+                        None added. Choose them with Features on the main form.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </section>
             {result && result.files.length > 0 && (
               <div className="upgrade-files">
-                <FileTree
-                  files={result.files}
-                  showing={shownFile ? showing : null}
-                  onShow={setShowing}
-                />
+                <div className="upgrade-files-header">
+                  <span className="upgrade-files-title">Changed files</span>
+                  <span className="upgrade-files-count">
+                    {normalizedFilter
+                      ? `${filteredFiles.length} / ${result.files.length}`
+                      : result.files.length}
+                  </span>
+                </div>
+                <div className="upgrade-filter">
+                  <Icon className="upgrade-filter-icon" aria-hidden="true">
+                    search
+                  </Icon>
+                  <input
+                    type="text"
+                    className="upgrade-filter-input"
+                    aria-label="Filter changed files"
+                    placeholder="Filter files…"
+                    value={fileFilter}
+                    onChange={(event) => setFileFilter(event.target.value)}
+                  />
+                  {fileFilter && (
+                    <IconButton
+                      size="small"
+                      className="upgrade-filter-clear"
+                      aria-label="Clear file filter"
+                      onClick={() => setFileFilter('')}
+                    >
+                      <Icon>close</Icon>
+                    </IconButton>
+                  )}
+                </div>
+                {filteredFiles.length > 0 ? (
+                  <FileTree
+                    nodes={treeNodes}
+                    showing={shownFile ? showing : null}
+                    onShow={setShowing}
+                  />
+                ) : (
+                  <div className="upgrade-filter-empty">
+                    <p className="upgrade-note">
+                      {`No files match "${fileFilter.trim()}".`}
+                    </p>
+                    <Button size="small" onClick={() => setFileFilter('')}>
+                      Clear filter
+                    </Button>
+                  </div>
+                )}
                 {result.uncompared.length > 0 && (
                   <p
                     className="upgrade-note"
@@ -548,34 +938,85 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
               </div>
             )}
           </div>
-          <div className="upgrade-patch">
-            {result && result.files.length === 0 && (
-              <p className="upgrade-note">
-                Both versions generate the same application.
-              </p>
+          <div className="upgrade-patch" ref={patchRef}>
+            {result && result.files.length > 0 && (
+              <PatchHeader
+                shownFile={shownFile}
+                totalFiles={result.files.length}
+                fileIndex={currentFileIndex}
+                fileCount={orderedFiles.length}
+                canCopy={canCopyPatch}
+                copied={copied}
+                onPrev={showPreviousFile}
+                onNext={showNextFile}
+                onShowAll={() => setShowing(null)}
+                onCopy={handleCopyPatch}
+              />
             )}
-            {result && result.files.length > 0 && shownFile?.binary && (
-              <p className="upgrade-note">{binaryMessage(shownFile)}</p>
-            )}
-            {result &&
-              result.files.length > 0 &&
-              !shownFile?.binary &&
-              highlighted}
+            <div className="upgrade-patch-body" ref={patchBodyRef}>
+              {loading && !result && from && to && (
+                <p className="upgrade-note upgrade-loading-note">
+                  {`Comparing Grails ${from.version} and ${to.version}…`}
+                </p>
+              )}
+              {result && result.files.length === 0 && (
+                <p className="upgrade-note">
+                  Both versions generate the same application.
+                </p>
+              )}
+              {result && result.files.length > 0 && shownFile?.binary && (
+                <p className="upgrade-note">{binaryMessage(shownFile)}</p>
+              )}
+              {result &&
+                result.files.length > 0 &&
+                !shownFile?.binary &&
+                highlighted}
+            </div>
           </div>
         </div>
+        {showBinaries && binaries.length > 0 && !loading && (
+          <div id="upgrade-binaries-list" className="upgrade-binaries-panel">
+            <span className="upgrade-label">
+              Binary or executable files omitted from patch
+            </span>
+            <ul className="upgrade-binaries-items">
+              {binaries.map((path) => (
+                <li key={path}>
+                  <code>{path}</code>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </DialogContent>
-      <DialogActions>
+      <DialogActions className="upgrade-actions">
         {binaries.length > 0 && !loading && (
-          <span
-            className="upgrade-note upgrade-binaries"
-            title={binaries.join('\n')}
-          >
-            {`The patch leaves out ${binaries.length} binary or executable ${binaries.length === 1 ? 'file' : 'files'}, such as ${binaries[0]}. Copy them from a project generated with Grails ${result.to.version.version}.`}
-          </span>
+          <div className="upgrade-binaries-wrap">
+            <span
+              className="upgrade-note upgrade-binaries"
+              title={binaries.join('\n')}
+            >
+              {`The patch leaves out ${binaries.length} binary or executable ${binaries.length === 1 ? 'file' : 'files'}, such as ${binaries[0]}. Copy them from a project generated with Grails ${result.to.version.version}.`}
+            </span>
+            <Button
+              size="small"
+              className="upgrade-binaries-toggle"
+              aria-expanded={showBinaries}
+              aria-controls="upgrade-binaries-list"
+              onClick={() => setShowBinaries((open) => !open)}
+            >
+              {showBinaries ? 'Hide files' : 'Show files'}
+            </Button>
+          </div>
         )}
         <TooltipWrapper tooltip={messages.tooltips.downloadPatch}>
           <span>
-            <Button onClick={download} disabled={!patch || loading}>
+            <Button
+              variant="contained"
+              onClick={download}
+              disabled={!patch || loading}
+              startIcon={<Icon aria-hidden="true">download</Icon>}
+            >
               Download Patch
             </Button>
           </span>

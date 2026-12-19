@@ -68,3 +68,16 @@ export function directoryIds(nodes) {
     node.children ? [node.id, ...directoryIds(node.children)] : []
   )
 }
+
+/**
+ * The changed files in the exact top-to-bottom order the tree displays them,
+ * for stepping through files sequentially.
+ *
+ * @param {Array<Object>} nodes  from buildFileTree
+ * @return {Array<Object>} file entries
+ */
+export function flattenTreeFiles(nodes) {
+  return nodes.flatMap((node) =>
+    node.children ? flattenTreeFiles(node.children) : [node.file]
+  )
+}
