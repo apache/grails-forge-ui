@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildFileTree, directoryIds } from '../fileTree'
+import { buildFileTree, directoryIds, flattenTreeFiles } from '../fileTree'
 
 const files = (...paths) => paths.map((path) => ({ path }))
 
@@ -79,5 +79,19 @@ describe('directoryIds', () => {
     const tree = buildFileTree(files('a/b/one.txt', 'a/c/two.txt', 'three.txt'))
 
     expect(directoryIds(tree)).toEqual(['dir:a', 'dir:a/b', 'dir:a/c'])
+  })
+})
+
+describe('flattenTreeFiles', () => {
+  it('returns files in the top-to-bottom order shown by the tree', () => {
+    const tree = buildFileTree(
+      files('gradle.properties', 'grails-app/conf/app.yml', 'build.gradle')
+    )
+
+    expect(flattenTreeFiles(tree).map((file) => file.path)).toEqual([
+      'grails-app/conf/app.yml',
+      'build.gradle',
+      'gradle.properties',
+    ])
   })
 })

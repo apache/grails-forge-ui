@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useAppStore } from '../../../state/store'
 import UpgradeButton from '../UpgradeButton'
@@ -66,6 +66,19 @@ const V8 = {
 
 let sites
 let previews
+const originalClipboard = Object.getOwnPropertyDescriptor(
+  window.navigator,
+  'clipboard'
+)
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  if (originalClipboard) {
+    Object.defineProperty(window.navigator, 'clipboard', originalClipboard)
+  } else {
+    delete window.navigator.clipboard
+  }
+})
 
 const sdkFactory = ({ baseUrl }) => {
   const site = sites[baseUrl]
@@ -192,7 +205,14 @@ describe('UpgradeDialog', () => {
     expect(combobox('Grails Data Implementation')).toHaveTextContent(
       'Hibernate'
     )
-    expect(screen.getByText('views, htmx')).toBeInTheDocument()
+    const features = within(
+      screen.getByRole('list', { name: 'Selected features' })
+    )
+    expect(features.getByText('views')).toBeInTheDocument()
+    expect(features.getByText('htmx')).toHaveAttribute(
+      'title',
+      'Not offered on Grails 7.1.8'
+    )
 
     expect(sent('https://prev')).toMatchObject({
       name: 'demo',
@@ -429,6 +449,148 @@ describe('UpgradeDialog', () => {
     fireEvent.click(titleBarClose)
 
     expect(closed).toBe(true)
+  })
+
+  it('collapses application settings to a compact summary and expands again', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    const toggle = screen.getByRole('button', { name: 'Hide' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    fireEvent.click(toggle)
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
+    expect(screen.queryByRole('combobox', { name: 'Java Version' })).toBeNull()
+    expect(
+      screen.getByText('WEB · 17 · Hibernate · TOMCAT · DEVTOOLS')
+    ).toBeInTheDocument()
+    expect(screen.getByText('2 settings change on 8.0.1')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+
+    expect(combobox('Java Version')).toHaveTextContent('17')
+  })
+
+  it('filters the changed files tree and clears the filter', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    const filter = screen.getByRole('textbox', { name: 'Filter changed files' })
+    fireEvent.change(filter, { target: { value: 'gradle' } })
+
+    const tree = screen.getByRole('tree', { name: 'Changed files' })
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+    expect(within(tree).getByTitle('gradle.properties')).toBeInTheDocument()
+    expect(
+      within(tree).queryByTitle('grails-app/conf/logback-spring.xml')
+    ).toBeNull()
+
+    fireEvent.change(filter, { target: { value: 'nonexistent' } })
+    expect(
+      screen.getByText('No files match "nonexistent".')
+    ).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }))
+    expect(filter).toHaveValue('')
+    expect(
+      within(screen.getByRole('tree', { name: 'Changed files' })).getByTitle(
+        'grails-app/conf/logback-spring.xml'
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('steps through changed files with previous/next controls and returns to all changes', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    const prev = () =>
+      screen.getByRole('button', { name: 'Previous changed file' })
+    const next = () => screen.getByRole('button', { name: 'Next changed file' })
+
+    expect(prev()).toBeDisabled()
+    expect(next()).toBeEnabled()
+
+    // Tree order: theme.js, logback-spring.xml, gradle.properties
+    fireEvent.click(next())
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
+    expect(patchText()).toContain('grails-app/assets/javascripts/theme.js')
+    expect(patchText()).not.toContain('gradle.properties')
+    expect(prev()).toBeDisabled()
+
+    fireEvent.click(next())
+    expect(screen.getByText('2 / 3')).toBeInTheDocument()
+    expect(patchText()).toContain('grails-app/conf/logback-spring.xml')
+    expect(prev()).toBeEnabled()
+
+    fireEvent.click(next())
+    expect(screen.getByText('3 / 3')).toBeInTheDocument()
+    expect(patchText()).toContain('gradle.properties')
+    expect(next()).toBeDisabled()
+
+    fireEvent.click(prev())
+    expect(screen.getByText('2 / 3')).toBeInTheDocument()
+    expect(patchText()).toContain('grails-app/conf/logback-spring.xml')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(patchText()).toContain('diff --git a/gradle.properties')
+    expect(patchText()).toContain(
+      'diff --git a/grails-app/conf/logback-spring.xml'
+    )
+  })
+
+  it('copies the currently displayed patch to the clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy patch' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    expect(writeText.mock.calls[0][0]).toContain(
+      'diff --git a/gradle.properties'
+    )
+    expect(writeText.mock.calls[0][0]).toContain(
+      'diff --git a/grails-app/conf/logback-spring.xml'
+    )
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
+
+    // Selecting one file resets copy feedback and copies only that file's patch
+    fireEvent.click(screen.getByTitle('gradle.properties'))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy patch' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2))
+    expect(writeText.mock.calls[1][0]).toContain('+grailsVersion=8.0.1')
+    expect(writeText.mock.calls[1][0]).not.toContain('logback-spring.xml')
+  })
+
+  it('expands the list of omitted binary or executable files', async () => {
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    const toggle = screen.getByRole('button', { name: 'Show files' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(toggle)
+
+    expect(screen.getByRole('button', { name: 'Hide files' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    )
+    expect(
+      screen.getByText('Binary or executable files omitted from patch')
+    ).toBeInTheDocument()
+    const list = document.getElementById('upgrade-binaries-list')
+    expect(within(list).getByText('gradlew')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide files' }))
+    expect(document.getElementById('upgrade-binaries-list')).toBeNull()
   })
 })
 
