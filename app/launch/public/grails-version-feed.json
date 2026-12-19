@@ -6,34 +6,59 @@
             "order": 0
         },
         {
-            "key": "SNAPSHOT",
-            "baseUrl": "https://snapshot.grails.org",
-            "order": 1                    
+            "key": "ORANGE",
+            "baseUrl": "https://orange.grails.org",
+            "order": 1
         },
         {
-            "key": "NEXT",
-            "baseUrl": "https://next.grails.org",
+            "key": "PEACH",
+            "baseUrl": "https://peach.grails.org",
             "order": 2
         },
         {
-            "key": "NEXT-SNAPSHOT",
-            "baseUrl": "https://next-snapshot.grails.org",
+            "key": "MANGO",
+            "baseUrl": "https://mango.grails.org",
             "order": 3
         },
         {
-            "key": "PREV",
-            "baseUrl": "https://prev.grails.org",
+            "key": "LEMON",
+            "baseUrl": "https://lemon.grails.org",
             "order": 4
         },
         {
-            "key": "PREV-SNAPSHOT",
-            "baseUrl": "https://prev-snapshot.grails.org",
+            "key": "LIME",
+            "baseUrl": "https://lime.grails.org",
             "order": 5
         },
         {
-            "key": "OLDER",
-            "baseUrl": "https://older.grails.org",
+            "key": "PLUM",
+            "baseUrl": "https://plum.grails.org",
             "order": 6
+        },
+        {
+            "key": "APPLE",
+            "baseUrl": "https://apple.grails.org",
+            "order": 7
+        },
+        {
+            "key": "PEAR",
+            "baseUrl": "https://pear.grails.org",
+            "order": 8
+        },
+        {
+            "key": "BANANA",
+            "baseUrl": "https://banana.grails.org",
+            "order": 9
+        },
+        {
+            "key": "CHERRY",
+            "baseUrl": "https://cherry.grails.org",
+            "order": 10
+        },
+        {
+            "key": "GRAPE",
+            "baseUrl": "https://grape.grails.org",
+            "order": 11
         }
     ]
 }

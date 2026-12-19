@@ -1,7 +1,11 @@
 import React from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import _ from 'lodash'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../../state/factories/versionLoader', () => ({
+  loadVersions: () => new Promise(() => {}),
+}))
 
 import { useAppStore } from '../../../state/store'
 import MicronautVersion, {
