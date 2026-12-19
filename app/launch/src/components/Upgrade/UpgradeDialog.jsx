@@ -49,37 +49,43 @@ const STATUS = {
 }
 
 // Prism's default light theme leaves deleted and inserted lines unshaded in
-// magenta/olive, which is hard to scan. Shade both and highlight hunk headers.
+// magenta/olive, which is hard to scan. Shade both and highlight hunk headers
+// with WCAG AAA (>= 7:1) contrast pairs.
 const LIGHT_DIFF_STYLE = {
   ...prism,
   'pre[class*="language-"]': {
     ...prism['pre[class*="language-"]'],
     background: '#ffffff',
+    color: '#1f2328',
   },
   'code[class*="language-"]': {
     ...prism['code[class*="language-"]'],
     background: 'transparent',
+    color: '#1f2328',
   },
-  deleted: { background: '#ffebe9', color: '#82071e' },
-  inserted: { background: '#e6ffec', color: '#116329' },
-  coord: { background: '#ddf4ff', color: '#0550ae' },
+  deleted: { background: '#ffebe9', color: '#7a071b' },
+  inserted: { background: '#e6ffec', color: '#0b4f21' },
+  coord: { background: '#ddf4ff', color: '#043d87' },
 }
 
-// Darcula only shades changed lines, and its grey for deleted ones is hard to
-// tell from its green for inserted ones. Colour both and highlight hunk headers.
+// Astigmatism-safe dark diff palette: avoids pure #000000/#ffffff halation and
+// neon glare by pairing soft off-white/pastel foregrounds with muted charcoal
+// and tinted surfaces while maintaining WCAG AAA (>= 7:1) contrast.
 const DARK_DIFF_STYLE = {
   ...darcula,
   'pre[class*="language-"]': {
     ...darcula['pre[class*="language-"]'],
-    background: '#1e1e1e',
+    background: '#1b1e24',
+    color: '#e2e6ed',
   },
   'code[class*="language-"]': {
     ...darcula['code[class*="language-"]'],
     background: 'transparent',
+    color: '#e2e6ed',
   },
-  deleted: { background: '#4b1818', color: '#ffa198' },
-  inserted: { background: '#1f3d2a', color: '#7ee787' },
-  coord: { background: '#1c2d42', color: '#79c0ff' },
+  deleted: { background: '#3b1c22', color: '#ffd4d8' },
+  inserted: { background: '#183326', color: '#c9f5d8' },
+  coord: { background: '#1a2b40', color: '#c7e0ff' },
 }
 
 const versionLabel = (option) =>
@@ -413,7 +419,7 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
   const [fileFilter, setFileFilter] = useState('')
   const [settingsOpen, setSettingsOpen] = useState(true)
   const [showBinaries, setShowBinaries] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copiedPatch, setCopiedPatch] = useState(null)
   const copyTimer = useRef(null)
   const copyRequestId = useRef(0)
   const patchRef = useRef(null)
@@ -623,28 +629,29 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
 
   const shownPatch = shownFile ? shownFile.patch : patch
   const canCopyPatch = Boolean(shownPatch && !loading && !shownFile?.binary)
+  const copied = Boolean(shownPatch && copiedPatch === shownPatch)
 
-  // Clear copy feedback and invalidate any in-flight clipboard write whenever
-  // the displayed patch changes (switching files, versions, or settings)
+  // Invalidate any in-flight clipboard write whenever the displayed patch
+  // changes so stale completions cannot mark a newer patch as copied
   useEffect(() => {
     copyRequestId.current += 1
     if (copyTimer.current) {
       clearTimeout(copyTimer.current)
       copyTimer.current = null
     }
-    setCopied(false)
   }, [shownPatch])
 
   const handleCopyPatch = () => {
     if (!canCopyPatch) return
+    const targetPatch = shownPatch
     const requestId = ++copyRequestId.current
-    Promise.resolve(copyToClipboard(shownPatch))
+    Promise.resolve(copyToClipboard(targetPatch))
       .then(() => {
         if (copyRequestId.current !== requestId) return
-        setCopied(true)
+        setCopiedPatch(targetPatch)
         if (copyTimer.current) clearTimeout(copyTimer.current)
         copyTimer.current = setTimeout(() => {
-          if (copyRequestId.current === requestId) setCopied(false)
+          if (copyRequestId.current === requestId) setCopiedPatch(null)
         }, 2500)
       })
       .catch(() => {})
