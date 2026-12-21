@@ -302,6 +302,12 @@ function optionLabel(options, select, value) {
 
 export const SETTING_UNAVAILABLE = 'unavailable'
 export const SETTING_DEFAULT = 'default'
+export const SETTING_CHOSEN = 'chosen'
+
+function differenceReason(field, from, to, offered) {
+  if (to.chosen?.[field] && !from.chosen?.[field]) return SETTING_CHOSEN
+  return offered ? SETTING_DEFAULT : SETTING_UNAVAILABLE
+}
 
 /**
  * The settings two generated applications were made with that differ, for
@@ -309,34 +315,38 @@ export const SETTING_DEFAULT = 'default'
  *
  * Settings are compared by the label the starter form shows rather than by
  * value, because versions can name the same choice differently. A setting
- * the To version does not list is passed through unchanged, so it is named
- * with the From version's label and never shows as a change.
+ * the To version does not list is passed through to it, not chosen from its
+ * options, so it never shows as a change.
  *
- * The To side differs for one of two reasons: it does not offer the From
- * choice (`unavailable`), or the From choice was not one the visitor made
- * and the To default is something else (`default`).
+ * The To side differs for one of three reasons: it keeps a choice the
+ * visitor made that the From version does not offer (`chosen`), it does not
+ * offer the From choice (`unavailable`), or the From choice was not one the
+ * visitor made and the To default is something else (`default`). `offered`
+ * says whether the To version has the From choice, so it could keep it.
  *
- * @param {Object} from  {configuration, options} of one side
- * @param {Object} to    {configuration, options} of the other side
- * @return {Array<Object>} {field, label, from, to, reason} with option labels
+ * @param {Object} from  {configuration, options, chosen} of one side, where
+ *   `chosen` marks the visitor's choices that side kept (see carryChoices)
+ * @param {Object} to    {configuration, options, chosen} of the other side
+ * @return {Array<Object>} {field, label, from, to, reason, offered} with
+ *   option labels
  */
 export function settingDifferences(from, to) {
-  return OPTION_FIELDS.map(({ field, select, label }) => {
-    const value = from.configuration[field]
-    const toLabels = to.options?.[select] ? to.options : from.options
-    const offered = matchOption(
-      from.options?.[select],
-      to.options?.[select],
-      value
-    )
-    return {
-      field,
-      label,
-      from: optionLabel(from.options, select, value),
-      to: optionLabel(toLabels, select, to.configuration[field]),
-      reason: offered ? SETTING_DEFAULT : SETTING_UNAVAILABLE,
-    }
-  }).filter((setting) => setting.from !== setting.to)
+  return OPTION_FIELDS.filter(({ select }) => to.options?.[select])
+    .map(({ field, select, label }) => {
+      const value = from.configuration[field]
+      const offered = Boolean(
+        matchOption(from.options?.[select], to.options[select], value)
+      )
+      return {
+        field,
+        label,
+        from: optionLabel(from.options, select, value),
+        to: optionLabel(to.options, select, to.configuration[field]),
+        reason: differenceReason(field, from, to, offered),
+        offered,
+      }
+    })
+    .filter((setting) => setting.from !== setting.to)
 }
 
 const isRelease = (option) => !String(option?.version).includes('-')

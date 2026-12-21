@@ -19,13 +19,13 @@ import { darcula, prism } from 'react-syntax-highlighter/dist/cjs/styles/prism'
 import messages from '../../constants/messages.json'
 import { sortByVersion } from '../../helpers/versionCompare'
 import {
-  carryChoices,
   chosenFields,
   defaultComparison,
   FILE_ADDED,
   FILE_REMOVED,
   OPTION_FIELDS,
-  SETTING_DEFAULT,
+  resolveConfiguration,
+  SETTING_CHOSEN,
   SETTING_UNAVAILABLE,
   toPatch,
 } from '../../helpers/versionDiff'
@@ -106,19 +106,20 @@ const labelForSetting = (options, select, value) =>
  * @return {Object} {change, reason}
  */
 export function settingChange(setting, to) {
+  const reasons = {
+    [SETTING_UNAVAILABLE]: `${setting.from} isn't offered`,
+    [SETTING_CHOSEN]: 'your choice',
+  }
   return {
     change: `${setting.to} on Grails ${to.version}`,
-    reason:
-      setting.reason === SETTING_UNAVAILABLE
-        ? `${setting.from} isn't offered`
-        : `its default`,
+    reason: reasons[setting.reason] ?? 'its default',
   }
 }
 
 /**
- * What a setting becomes on the To version. When that is only because the
- * To default differs, offer to keep the current choice: picking the value
- * already shown in the select would not register as a change.
+ * What a setting becomes on the To version. When the To version also offers
+ * the current value, offer to keep it: picking the value already shown in
+ * the select would not register as a change.
  */
 function SettingChange({ setting, to, onKeep }) {
   const { change, reason } = settingChange(setting, to)
@@ -131,7 +132,7 @@ function SettingChange({ setting, to, onKeep }) {
         <span className="upgrade-sr-only">Upgrades to </span>
         {change} <span className="upgrade-muted">({reason})</span>
       </span>
-      {setting.reason === SETTING_DEFAULT && (
+      {setting.offered && (
         <Button
           size="small"
           className="upgrade-keep"
@@ -154,6 +155,41 @@ function binaryMessage(file) {
     return 'Binary file removed. It cannot be shown.'
   }
   return 'Binary file changed. It cannot be shown.'
+}
+
+const plural = (count, one, many) => (count === 1 ? one : many)
+
+/**
+ * What to do by hand with the binary files the patch cannot hold: copy the
+ * ones the To application has, and delete the ones it no longer has.
+ */
+function binariesNote(toCopy, toDelete, version) {
+  const notes = []
+  if (toCopy.length) {
+    const count = toCopy.length
+    notes.push(
+      `The patch leaves out ${count} binary or executable ${plural(count, 'file', 'files')}, such as ${toCopy[0]}. Copy ${plural(count, 'it', 'them')} from a project generated with Grails ${version}.`
+    )
+  }
+  if (toDelete.length) {
+    const count = toDelete.length
+    notes.push(
+      `The patch cannot delete ${count} binary ${plural(count, 'file', 'files')} that Grails ${version} no longer generates, such as ${toDelete[0]}. Delete ${plural(count, 'it', 'them')} yourself.`
+    )
+  }
+  return notes.join(' ')
+}
+
+function BinaryList({ paths }) {
+  return (
+    <ul className="upgrade-binaries-items">
+      {paths.map((path) => (
+        <li key={path}>
+          <code>{path}</code>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 const ALL_CHANGES = '*'
@@ -389,26 +425,31 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
   // The main form as it was when the dialog opened
   const [seed] = useState(() => {
     const state = useAppStore.getState()
-    const form = state.getStarterForm()
     return {
-      form,
+      form: state.getStarterForm(),
       options: state.options,
-      // Choices that differ from the main form version's defaults were made
-      // on purpose, and are kept on other versions where offered
-      chosen: chosenFields(form, state.options),
       version: state.selectedVersion,
     }
   })
   const [pair, setPair] = useState(() =>
     defaultComparison(versions, seed.version)
   )
-  // The settings of the application on the From version, the choices that
-  // version offers for them, and which settings the visitor chose
-  const [basis, setBasis] = useState({
+  // The application's choices: the main form's, then any made in the
+  // sidebar, with the select options each was picked from. Those that
+  // differ from the main form version's defaults, and every sidebar choice,
+  // were made on purpose. Each version resolves them on its own, so one the
+  // From version does not offer still reaches the To version where offered.
+  const [preferences, setPreferences] = useState(() => ({
+    form: seed.form,
+    formOptions: seed.options,
+    chosen: chosenFields(seed.form, seed.options),
+  }))
+  // The choices the From version offers, for the sidebar, or why they
+  // could not be loaded
+  const [fromChoices, setFromChoices] = useState({
     version: null,
     options: null,
-    settings: null,
-    chosen: null,
+    error: null,
   })
   const [comparison, setComparison] = useState({
     loading: false,
@@ -425,8 +466,10 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
   const patchRef = useRef(null)
   const patchBodyRef = useRef(null)
   const mountedShowing = useRef(false)
-  // Bumped by Retry to send the failed requests again
-  const [attempt, setAttempt] = useState(0)
+  // Bumped by Retry to send the failed requests again, kept apart so a
+  // retry sends only the requests that failed
+  const [optionsAttempt, setOptionsAttempt] = useState(0)
+  const [compareAttempt, setCompareAttempt] = useState(0)
 
   useEffect(
     () => () => {
@@ -438,9 +481,12 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
 
   const { from, to } = pair
   const samePair = Boolean(from && to && from.value === to.value)
-  const basisReady = Boolean(from && basis.version === from.value)
+  const fromLoaded = Boolean(from && fromChoices.version === from.value)
+  const choicesReady = fromLoaded && Boolean(fromChoices.options)
+  // Kept until the From version changes or a retry loads its choices
+  const optionsError = fromLoaded ? fromChoices.error : null
 
-  // Load the From version's choices and carry the settings over to them
+  // Load the From version's choices for the sidebar
   useEffect(() => {
     if (!from) return
     let current = true
@@ -448,43 +494,50 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
     sdk
       .selectOptions()
       .then((options) => {
-        if (!current) return
-        setBasis((previous) => {
-          const carried = carryChoices(
-            previous.settings ?? seed.form,
-            previous.chosen ?? seed.chosen,
-            previous.options ?? seed.options,
-            options
-          )
-          return {
-            version: from.value,
-            options,
-            settings: settingsOf(carried.configuration),
-            chosen: carried.chosen,
-          }
-        })
+        if (current) {
+          setFromChoices({ version: from.value, options, error: null })
+        }
       })
       .catch(async (failure) => {
         const error = await versionError(from, failure)
         if (current) {
-          setComparison({ loading: false, result: null, error: error.message })
+          setFromChoices({
+            version: from.value,
+            options: null,
+            error: error.message,
+          })
         }
       })
     return () => {
       current = false
     }
-  }, [from, seed, attempt])
+  }, [from, optionsAttempt])
+
+  // The application's settings on the From version, resolved as
+  // compareApplications resolves them for that version. While another From
+  // version loads, they stay on the previous one's choices.
+  const settings = useMemo(
+    () =>
+      fromChoices.options &&
+      settingsOf(
+        resolveConfiguration(
+          preferences.form,
+          preferences.formOptions,
+          fromChoices.options,
+          preferences.chosen
+        )
+      ),
+    [fromChoices.options, preferences]
+  )
 
   useEffect(() => {
-    if (!to || samePair || !basisReady) return
+    if (!from || !to || samePair) return
     let current = true
     setComparison((previous) => ({ ...previous, loading: true, error: null }))
     compareApplications({
       from,
       to,
-      form: { ...seed.form, ...basis.settings },
-      formOptions: basis.options,
-      chosen: basis.chosen,
+      ...preferences,
       sdkFactory: useAppStore.getState().sdkFactory,
     })
       .then((result) => {
@@ -498,7 +551,7 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
     return () => {
       current = false
     }
-  }, [from, to, samePair, basisReady, basis, seed, attempt])
+  }, [from, to, samePair, preferences, compareAttempt])
 
   // Reset the diff scroll position when switching between files: desktop
   // scrolls inside .upgrade-patch-body while phones scroll .upgrade-content.
@@ -513,10 +566,11 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
     }
   }, [showing])
 
-  const error = samePair ? null : comparison.error
+  const error = optionsError ?? (samePair ? null : comparison.error)
   const result = samePair ? null : comparison.result
   const loading =
-    !samePair && !error && (comparison.loading || (from && !basisReady))
+    (!samePair && comparison.loading) ||
+    Boolean(from && !choicesReady && !optionsError)
 
   const patch = useMemo(() => (result ? toPatch(result.files) : ''), [result])
   const shownFile = result?.files.find((file) => file.path === showing)
@@ -571,17 +625,18 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
   const changeCount = Object.keys(changes).length
 
   const collapsedSummary = useMemo(() => {
-    if (!basis.options || !basis.settings) return ''
+    if (!fromChoices.options || !settings) return ''
     return OPTION_FIELDS.map(({ field, select }) =>
-      basis.options[select]
-        ? labelForSetting(basis.options, select, basis.settings[field])
+      fromChoices.options[select]
+        ? labelForSetting(fromChoices.options, select, settings[field])
         : null
     )
       .filter(Boolean)
       .join(' · ')
-  }, [basis])
+  }, [fromChoices.options, settings])
 
-  // A failure belongs to the versions it came from
+  // A comparison failure belongs to the versions it came from. One loading
+  // the From version's choices stays until that version changes.
   const clearError = () =>
     setComparison((previous) => ({ ...previous, error: null }))
   const chooseVersion = (side) => (event) => {
@@ -595,23 +650,31 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
     setPair(({ from, to }) => ({ from: to, to: from }))
   }
   const retry = () => {
-    clearError()
-    setAttempt((count) => count + 1)
+    if (optionsError) {
+      setFromChoices({ version: null, options: null, error: null })
+      setOptionsAttempt((count) => count + 1)
+    }
+    if (comparison.error) {
+      clearError()
+      setCompareAttempt((count) => count + 1)
+    }
   }
-  const changeSetting = (field) => (event) => {
-    const { value } = event.target
-    setBasis((previous) => ({
-      ...previous,
-      settings: { ...previous.settings, [field]: value },
+  // Make a value of the From version the visitor's choice, which every
+  // version keeps where offered
+  const prefer = (field, value) => {
+    const { select } = OPTION_FIELDS.find((option) => option.field === field)
+    setPreferences((previous) => ({
+      form: { ...previous.form, [field]: value },
+      formOptions: {
+        ...previous.formOptions,
+        [select]: fromChoices.options[select],
+      },
       chosen: { ...previous.chosen, [field]: true },
     }))
   }
-  // Mark the current value as chosen, so the To side keeps it
-  const keepSetting = (field) =>
-    setBasis((previous) => ({
-      ...previous,
-      chosen: { ...previous.chosen, [field]: true },
-    }))
+  const changeSetting = (field) => (event) => prefer(field, event.target.value)
+  // Choose the current value, so the To side keeps it
+  const keepSetting = (field) => prefer(field, settings[field])
 
   const showPreviousFile = () => {
     if (currentFileIndex > 0) {
@@ -669,13 +732,21 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
     ),
     [shownPatch, theme]
   )
-  // Binary files have no text to patch, whether they changed or not
-  const binaries = result
-    ? [
-        ...result.files.filter((file) => file.binary).map((file) => file.path),
-        ...result.uncompared,
-      ]
-    : []
+  // Binary files have no text to patch, whether they changed or not. Those
+  // the To application has are copied from it, and the ones it no longer
+  // has are deleted.
+  const binaryFiles = result?.files.filter((file) => file.binary) ?? []
+  const binariesToCopy = [
+    ...binaryFiles
+      .filter((file) => file.status !== FILE_REMOVED)
+      .map((file) => file.path),
+    ...(result?.uncompared ?? []),
+  ]
+  const binariesToDelete = binaryFiles
+    .filter((file) => file.status === FILE_REMOVED)
+    .map((file) => file.path)
+  const binaryCount = binariesToCopy.length + binariesToDelete.length
+  const toVersion = result?.to.version.version
 
   const download = () => {
     const name = result.to.configuration.name || 'grails'
@@ -819,9 +890,9 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
                   id="upgrade-settings-body"
                   className="upgrade-settings-fields"
                 >
-                  {basis.options &&
+                  {fromChoices.options &&
                     OPTION_FIELDS.map(({ field, select, label }) => {
-                      const choices = basis.options[select]?.options
+                      const choices = fromChoices.options[select]?.options
                       if (!choices) return null
                       return (
                         <div key={field}>
@@ -832,7 +903,7 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
                               value,
                               label,
                             }))}
-                            value={basis.settings?.[field]}
+                            value={settings?.[field]}
                             onChange={changeSetting(field)}
                           />
                           {changes[field] && (
@@ -974,29 +1045,35 @@ export default function UpgradeDialog({ theme = 'light', onClose }) {
             </div>
           </div>
         </div>
-        {showBinaries && binaries.length > 0 && !loading && (
+        {showBinaries && binaryCount > 0 && !loading && (
           <div id="upgrade-binaries-list" className="upgrade-binaries-panel">
-            <span className="upgrade-label">
-              Binary or executable files omitted from patch
-            </span>
-            <ul className="upgrade-binaries-items">
-              {binaries.map((path) => (
-                <li key={path}>
-                  <code>{path}</code>
-                </li>
-              ))}
-            </ul>
+            {binariesToCopy.length > 0 && (
+              <>
+                <span className="upgrade-label">
+                  {`Copy from a project generated with Grails ${toVersion}`}
+                </span>
+                <BinaryList paths={binariesToCopy} />
+              </>
+            )}
+            {binariesToDelete.length > 0 && (
+              <>
+                <span className="upgrade-label">
+                  {`Delete, as Grails ${toVersion} no longer generates them`}
+                </span>
+                <BinaryList paths={binariesToDelete} />
+              </>
+            )}
           </div>
         )}
       </DialogContent>
       <DialogActions className="upgrade-actions">
-        {binaries.length > 0 && !loading && (
+        {binaryCount > 0 && !loading && (
           <div className="upgrade-binaries-wrap">
             <span
               className="upgrade-note upgrade-binaries"
-              title={binaries.join('\n')}
+              title={[...binariesToCopy, ...binariesToDelete].join('\n')}
             >
-              {`The patch leaves out ${binaries.length} binary or executable ${binaries.length === 1 ? 'file' : 'files'}, such as ${binaries[0]}. Copy them from a project generated with Grails ${result.to.version.version}.`}
+              {binariesNote(binariesToCopy, binariesToDelete, toVersion)}
             </span>
             <Button
               size="small"

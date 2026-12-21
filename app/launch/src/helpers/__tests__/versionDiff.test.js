@@ -385,6 +385,7 @@ describe('settingDifferences', () => {
         from: '17',
         to: '21',
         reason: 'unavailable',
+        offered: false,
       },
       {
         field: 'gorm',
@@ -392,6 +393,7 @@ describe('settingDifferences', () => {
         from: 'Hibernate',
         to: 'Hibernate 5',
         reason: 'unavailable',
+        offered: false,
       },
     ])
   })
@@ -420,7 +422,44 @@ describe('settingDifferences', () => {
       from: '17',
       to: '21',
       reason: 'default',
+      offered: true,
     })
+  })
+
+  it('says when the To version keeps a choice the From version lacks', () => {
+    // Java 25 and Hibernate 7 picked on 8.x, and Java 25 dropped from 7.x
+    const options7 = {
+      ...OPTIONS_7,
+      jdkVersion: select(['JDK_17', 'JDK_21'], 'JDK_17', {
+        JDK_17: '17',
+        JDK_21: '21',
+      }),
+    }
+    const form = { ...FORM, javaVersion: 'JDK_25', gorm: 'HIBERNATE7' }
+    const chosen = chosenFields(form, OPTIONS_8)
+    const side = (options) => ({
+      options,
+      ...carryChoices(form, chosen, OPTIONS_8, options),
+    })
+
+    expect(settingDifferences(side(options7), side(OPTIONS_8))).toEqual([
+      {
+        field: 'javaVersion',
+        label: 'Java Version',
+        from: '17',
+        to: '25',
+        reason: 'chosen',
+        offered: false,
+      },
+      {
+        field: 'gorm',
+        label: 'Grails Data Implementation',
+        from: 'Hibernate',
+        to: 'Hibernate 7',
+        reason: 'chosen',
+        offered: false,
+      },
+    ])
   })
 
   it('ignores a setting the To version does not list', () => {

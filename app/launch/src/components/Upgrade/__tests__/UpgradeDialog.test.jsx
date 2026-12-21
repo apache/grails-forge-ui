@@ -67,6 +67,7 @@ const V8 = {
 
 let sites
 let previews
+let optionRequests
 const originalClipboard = Object.getOwnPropertyDescriptor(
   window.navigator,
   'clipboard'
@@ -84,7 +85,14 @@ afterEach(() => {
 const sdkFactory = ({ baseUrl }) => {
   const site = sites[baseUrl]
   return {
-    selectOptions: async () => site.options,
+    selectOptions: async () => {
+      optionRequests.push(baseUrl)
+      if (site.optionsFailures > 0) {
+        site.optionsFailures--
+        throw { json: async () => ({ message: 'Options down' }) }
+      }
+      return site.options
+    },
     features: async () => ({ features: site.features }),
     preview: async (configuration) => {
       previews.push({ baseUrl, configuration })
@@ -101,6 +109,7 @@ beforeEach(() => {
   useAppStore.setState(useAppStore.getInitialState())
   window.localStorage.clear()
   previews = []
+  optionRequests = []
   sites = {
     'https://prev': {
       options: OPTIONS_7,
@@ -236,6 +245,68 @@ describe('UpgradeDialog', () => {
     ).toBeInTheDocument()
   })
 
+  it('keeps main form choices the From version lacks on the To version', async () => {
+    // Picked on 8.0.1, and 7.1.8 offers neither
+    const options = {
+      ...OPTIONS_8,
+      gorm: select(['HIBERNATE5', 'HIBERNATE7'], 'HIBERNATE5', {
+        HIBERNATE5: 'Hibernate 5',
+        HIBERNATE7: 'Hibernate 7',
+      }),
+    }
+    sites['https://latest'].options = options
+    useAppStore.setState({ options, javaVersion: 'JDK_25', gorm: 'HIBERNATE7' })
+
+    render(<UpgradeDialog />)
+    await screen.findByText('3 files changed')
+
+    expect(combobox('Java Version')).toHaveTextContent('17')
+    expect(sent('https://prev')).toMatchObject({
+      javaVersion: 'JDK_17',
+      gorm: 'HIBERNATE',
+    })
+    expect(sent('https://latest')).toMatchObject({
+      javaVersion: 'JDK_25',
+      gorm: 'HIBERNATE7',
+    })
+    expect(changeNotes()).toEqual([
+      'Upgrades to 25 on Grails 8.0.1 (your choice)',
+      'Upgrades to Hibernate 7 on Grails 8.0.1 (your choice)',
+    ])
+    // 8.0.1 has no Java 17 to keep
+    expect(screen.queryByRole('button', { name: 'Keep 17' })).toBeNull()
+
+    // They come back when the From version offers them
+    fireEvent.click(screen.getByRole('button', { name: 'Swap versions' }))
+    await waitFor(() =>
+      expect(combobox('Java Version')).toHaveTextContent('25')
+    )
+    expect(combobox('Grails Data Implementation')).toHaveTextContent(
+      'Hibernate 7'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Swap versions' }))
+    await waitFor(() =>
+      expect(combobox('Java Version')).toHaveTextContent('17')
+    )
+    await waitFor(() =>
+      expect(changeNotes()).toContain(
+        'Upgrades to 25 on Grails 8.0.1 (your choice)'
+      )
+    )
+
+    // A choice in the sidebar replaces the main form's
+    choose('Java Version', '21')
+    await waitFor(() =>
+      expect(sent('https://latest')).toMatchObject({ javaVersion: 'JDK_21' })
+    )
+    expect(sent('https://prev')).toMatchObject({ javaVersion: 'JDK_21' })
+    await waitFor(() =>
+      expect(changeNotes()).toEqual([
+        'Upgrades to Hibernate 7 on Grails 8.0.1 (your choice)',
+      ])
+    )
+  })
+
   it('offers the From version choices and compares again on a change', async () => {
     render(<UpgradeDialog />)
     await screen.findByText('3 files changed')
@@ -346,6 +417,34 @@ describe('UpgradeDialog', () => {
       )
     })
 
+    it('offers to keep the From setting in place of a main form choice', async () => {
+      const options = {
+        ...OPTIONS_8,
+        jdkVersion: select(['JDK_17', 'JDK_21', 'JDK_25'], 'JDK_21', {
+          JDK_17: '17',
+          JDK_21: '21',
+          JDK_25: '25',
+        }),
+      }
+      sites['https://latest'].options = options
+      useAppStore.setState({ options, javaVersion: 'JDK_25' })
+
+      render(<UpgradeDialog />)
+      await screen.findByText('3 files changed')
+      expect(changeNotes()).toContain(
+        'Upgrades to 25 on Grails 8.0.1 (your choice)'
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'Keep 17' }))
+
+      await waitFor(() =>
+        expect(sent('https://latest')).toMatchObject({ javaVersion: 'JDK_17' })
+      )
+      await waitFor(() =>
+        expect(changeNotes().join()).not.toContain('Upgrades to 25')
+      )
+    })
+
     it('only offers to keep a setting the To version has', async () => {
       render(<UpgradeDialog />)
       await screen.findByText('3 files changed')
@@ -367,8 +466,37 @@ describe('UpgradeDialog', () => {
     expect(
       screen.getByText(/The patch leaves out 1 binary or executable file/)
     ).toHaveTextContent(
-      'such as gradlew. Copy them from a project generated with Grails 8.0.1.'
+      'such as gradlew. Copy it from a project generated with Grails 8.0.1.'
     )
+  })
+
+  it('says to delete binary files the To version no longer has', async () => {
+    sites['https://prev'].contents['gradle/wrapper/old.jar'] = null
+
+    render(<UpgradeDialog />)
+    await screen.findByText('4 files changed')
+
+    expect(
+      screen.getByText(/The patch leaves out 1 binary or executable file/)
+    ).toHaveTextContent(
+      'The patch leaves out 1 binary or executable file, such as gradlew. ' +
+        'Copy it from a project generated with Grails 8.0.1. ' +
+        'The patch cannot delete 1 binary file that Grails 8.0.1 no longer ' +
+        'generates, such as gradle/wrapper/old.jar. Delete it yourself.'
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show files' }))
+    const list = document.getElementById('upgrade-binaries-list')
+    expect(
+      [...list.querySelectorAll('.upgrade-label, code')].map(
+        (element) => element.textContent
+      )
+    ).toEqual([
+      'Copy from a project generated with Grails 8.0.1',
+      'gradlew',
+      'Delete, as Grails 8.0.1 no longer generates them',
+      'gradle/wrapper/old.jar',
+    ])
   })
 
   it('needs two versions to compare', async () => {
@@ -408,6 +536,76 @@ describe('UpgradeDialog', () => {
 
     await screen.findByText('3 files changed')
     expect(screen.queryByText('Grails 8.0.1: Down')).toBeNull()
+  })
+
+  it('retries only the comparison when only its preview failed', async () => {
+    sites['https://latest'].failure = {
+      json: async () => ({ message: 'Down' }),
+    }
+    render(<UpgradeDialog />)
+    await screen.findByText('Grails 8.0.1: Down')
+    const sentPreviews = previews.length
+    const sidebarRequests = () =>
+      optionRequests.filter((url) => url === 'https://prev').length
+    const requests = sidebarRequests()
+
+    delete sites['https://latest'].failure
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await screen.findByText('3 files changed')
+
+    // One preview per version, and only the comparison's own option lookup
+    expect(previews).toHaveLength(sentPreviews + 2)
+    expect(sidebarRequests()).toBe(requests + 1)
+  })
+
+  it("keeps a failure loading the From version's choices until it loads", async () => {
+    const V9 = {
+      key: 'NEXT',
+      version: '9.0.0',
+      value: 'https://next',
+      api: 'https://next',
+    }
+    sites['https://next'] = { ...sites['https://latest'] }
+    useAppStore.setState({ availableVersions: [V8, V7, V9] })
+    // The sidebar asks first, and only its request fails
+    sites['https://prev'].optionsFailures = 1
+
+    render(<UpgradeDialog />)
+    await screen.findByText('Grails 7.1.8: Options down')
+    await screen.findByText('3 files changed')
+    expect(combobox('From')).toHaveTextContent('7.1.8')
+    expect(screen.queryByRole('combobox', { name: 'Java Version' })).toBeNull()
+
+    // Comparing with another version does not hide it, or wait on it
+    choose('To', '9.0.0')
+    await waitFor(() => expect(sent('https://next')).toBeDefined())
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull())
+    expect(screen.getByText('Grails 7.1.8: Options down')).toBeInTheDocument()
+
+    const sentPreviews = previews.length
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(
+      await screen.findByRole('combobox', { name: 'Java Version' })
+    ).toHaveTextContent('17')
+    expect(screen.queryByText('Grails 7.1.8: Options down')).toBeNull()
+    expect(previews).toHaveLength(sentPreviews)
+  })
+
+  it('reports a preview without files instead of a patch deleting every file', async () => {
+    delete sites['https://latest'].contents
+
+    render(<UpgradeDialog />)
+
+    expect(
+      await screen.findByText(
+        'Grails 8.0.1: Forge returned a preview without files.'
+      )
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Download Patch' })
+    ).toBeDisabled()
   })
 
   it('clears an error once the versions change', async () => {
@@ -642,7 +840,7 @@ describe('UpgradeDialog', () => {
       'true'
     )
     expect(
-      screen.getByText('Binary or executable files omitted from patch')
+      screen.getByText('Copy from a project generated with Grails 8.0.1')
     ).toBeInTheDocument()
     const list = document.getElementById('upgrade-binaries-list')
     expect(within(list).getByText('gradlew')).toBeInTheDocument()
