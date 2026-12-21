@@ -155,11 +155,18 @@ You can find the version feed file at [./app/launch/public/grails-version-feed.j
   ```
 ## Supported and unsupported versions
 
-![Grails Version list with supported lines and a collapsed Unsupported Versions disclosure](docs/images/unsupported-versions.png)
+![Grails Version list with Under Development and Unsupported Versions collapsed](docs/images/unsupported-versions.png)
 
 Each channel in the feed points at a Grails Forge instance, and the UI reads that instance's `/versions` endpoint to learn which Grails version it serves. Forge instances built from grails-core 7.0.18, 7.1.8, 7.2.5, 8.0.1 and later also report `endOfSupport`, the last day (ISO `yyyy-MM-dd`) that release line is supported. The date comes from `grailsEndOfSupport` in that branch's `gradle.properties`.
 
-The version list shows supported release lines first, oldest to newest. Lines whose `endOfSupport` has passed follow under an "Unsupported Versions (n)" disclosure, collapsed by default. Expanding it lists every unsupported line, most recently ended first, with the date support ended, and they all stay selectable. The disclosure opens on its own when the selection lands on an unsupported version, for example from a share link or the keyboard shortcut. It can be collapsed again with an unsupported version selected: that row stays visible and the heading counts what is hidden, for example "(1 more)". A line stays supported through its `endOfSupport` day. The date carries no time zone, so it is read as a UTC date and every visitor sees a line end at the same moment. A missing, null or malformed date is treated as "unknown" and shown with the supported versions, which is also what happens for instances that predate the field.
+The Grails Version list shows supported releases, including milestones and release candidates, oldest to newest. Two groups are collapsed by default:
+
+- **Under Development** lists `-SNAPSHOT` builds from supported lines, oldest to newest.
+- **Unsupported Versions** lists all versions past `endOfSupport`, including snapshots, with the most recently ended lines first and the end date beside each version.
+
+Selecting a version through a share link or **Shift+V** opens its group. If you collapse the group again, the selected row stays visible and the heading counts the hidden versions, for example "Under Development (3 more)".
+
+A line stays supported through its `endOfSupport` day in UTC. A missing, null or malformed date counts as unknown, so the UI treats the line as supported.
 
 ## Upgrading between versions
 
