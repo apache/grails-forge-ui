@@ -1,5 +1,6 @@
 import React from 'react'
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -127,6 +128,7 @@ beforeEach(() => {
     selectedVersion: V8,
     sdkFactory,
     options: OPTIONS_8,
+    optionsBaseUrl: V8.api,
     appType: 'WEB',
     name: 'demo',
     package: 'com.example',
@@ -666,5 +668,23 @@ describe('UpgradeButton', () => {
     render(<UpgradeButton onOpen={() => {}} />)
 
     expect(screen.getByRole('button', { name: /Upgrade/ })).toBeDisabled()
+  })
+
+  it("waits for the selected version's choices", () => {
+    // 7.1.8 was just selected, and the store still holds 8.0.1's choices
+    useAppStore.setState({ selectedVersion: V7, optionsLoading: true })
+
+    render(<UpgradeButton onOpen={() => {}} />)
+    const button = screen.getByRole('button', { name: /Upgrade/ })
+    expect(button).toBeDisabled()
+
+    // Still 8.0.1's after 7.1.8's failed to load
+    act(() => useAppStore.setState({ optionsLoading: false }))
+    expect(button).toBeDisabled()
+
+    act(() =>
+      useAppStore.setState({ options: OPTIONS_7, optionsBaseUrl: V7.api })
+    )
+    expect(button).toBeEnabled()
   })
 })

@@ -10,10 +10,18 @@ import TooltipButton from '../TooltipButton'
 
 /**
  * Whether there is something to compare yet: at least two versions loaded,
- * and the main form's choices, which the upgrade view starts from.
+ * and the main form's choices, which the upgrade view starts from. Those
+ * must be the selected version's: while another version's options load, or
+ * after they fail to, the store still holds the previous version's.
  */
 const useUpgradeReady = () =>
-  useAppStore((s) => s.availableVersions.length > 1 && Boolean(s.options?.type))
+  useAppStore(
+    (s) =>
+      s.availableVersions.length > 1 &&
+      !s.optionsLoading &&
+      Boolean(s.options?.type) &&
+      s.optionsBaseUrl === s.selectedVersion?.api
+  )
 
 export default function UpgradeButton({ theme = 'light', disabled, onOpen }) {
   const ready = useUpgradeReady()
