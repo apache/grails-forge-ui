@@ -15,6 +15,8 @@ body {
   --theme-dark-card-hover-bg: #252525;
   --theme-light: #f5f5f5;
   --theme-light-secondary: #255AA8;
+  /* At least 3:1 on the theme's backgrounds, as a focus indicator needs */
+  --focus-ring: #255AA8;
   --theme-danger: rgb(148, 16, 0);
   --label-grey: #9e9e9e;
   --label-darkgrey: #686868;
@@ -166,6 +168,34 @@ body.light .btn-flat {
 
 button {
   min-height: 3rem;
+}
+
+body.dark {
+  --focus-ring: #8ab4f8;
+}
+
+/* A <button> that looks like the text or icon inside it. The class undoes
+   what element rules give every button (min-height above, Materialize's
+   font); the rest sits in :where, below any class that styles the button. */
+button.plain-button {
+  appearance: none;
+  min-height: 0;
+  font: inherit;
+}
+:where(button.plain-button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.plain-button:focus-visible,
+.radio-divider-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 button.remove-button {
   min-height: unset;

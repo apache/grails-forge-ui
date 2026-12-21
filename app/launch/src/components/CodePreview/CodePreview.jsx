@@ -271,7 +271,12 @@ const CodePreview = ({ theme = 'light', disabled, onLoad, onClose }, ref) => {
         </DialogContent>
         <DialogActions>
           <div className="code-preview footer-wrapper">
-            <div className={currentFile.contents ? '' : 'hidden'}>
+            {/* Faded out without content; inert keeps its copy button out of
+                the tab order and away from screen readers while it is */}
+            <div
+              className={currentFile.contents ? '' : 'hidden'}
+              inert={!currentFile.contents}
+            >
               <TooltipWrapper tooltip="Copy a link back to current file">
                 <div
                   style={{

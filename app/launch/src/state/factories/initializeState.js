@@ -6,19 +6,34 @@ import { StarterSDK } from './StarterSDK'
 
 export const INITIAL_FORM_DATA_STORAGE_KEY = 'INITIAL_FORM_DATA'
 
+// Features as the store keeps them, a map by name. A shared link gives a name
+// or a list of names; a stored form gives the map, or, written by another
+// version of the app, anything at all.
+const featuresMap = (features) => {
+  if (typeof features === 'string' || Array.isArray(features)) {
+    return StarterSDK.reconstructFeatures(features)
+  }
+  return features && typeof features === 'object' ? features : {}
+}
+
+// The form with every value of the type the app expects
 const initialForm = (initialData) => {
-  const { javaVersion, gorm, servlet, reloading, features } = initialData
+  const data =
+    initialData && typeof initialData === 'object' && !Array.isArray(initialData)
+      ? initialData
+      : {}
+  const { javaVersion, gorm, servlet, reloading, features } = data
   const parsed = {
     javaVersion: typeof javaVersion === 'string' ? javaVersion : '', // This is specifically "" to work with the SelectOption component
     servlet: typeof servlet === 'string' ? servlet : '',
     gorm: typeof gorm === 'string' ? gorm : '',
     reloading: typeof reloading === 'string' ? reloading : '',
-    features: StarterSDK.reconstructFeatures(features),
-    [ACTIVITY_KEY]: initialData[ACTIVITY_KEY],
+    features: featuresMap(features),
+    [ACTIVITY_KEY]: data[ACTIVITY_KEY],
   }
   return {
     ...parsed,
-    ...formResets(initialData),
+    ...formResets(data),
   }
 }
 
@@ -46,10 +61,11 @@ export const initializeStateFactory =
   (store) => {
     const query = providedDefaults()
     const isReferral = isDeepLinkReferral(query)
-    const initialValueData = initialValueGenerator(
-      INITIAL_FORM_DATA_STORAGE_KEY,
-      initialForm(query),
-      isReferral
+    // The stored form goes through the same checks as a shared link's: it
+    // may be from another version of the app, and features of null there
+    // broke the share link before any dialog could open
+    const initialValueData = initialForm(
+      initialValueGenerator(INITIAL_FORM_DATA_STORAGE_KEY, query, isReferral)
     )
     const accessory = extractAccessoryData(query)
     const versionData = initialVersionResolver(query)

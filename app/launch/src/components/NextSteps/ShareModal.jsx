@@ -7,7 +7,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
 } from '@mui/material'
 import messages from '../../constants/messages.json'
 import {
@@ -19,7 +18,7 @@ import {
   CREATE_ACTIVITY,
 } from '../../helpers/Routing'
 import { useSharableLink } from '../../state/store'
-import CopyToClipboard from '../CopyToClipboard'
+import CommandRow from '../CommandRow'
 
 const ShareModal = ({ theme, trigger, onClose }, _ref) => {
   const sharable = useSharableLink()
@@ -80,12 +79,7 @@ const ShareModal = ({ theme, trigger, onClose }, _ref) => {
             return (
               <div key={action.link} className="next-steps-wrapper">
                 <h6 className="heading">{action.title}</h6>
-                <Grid container className="next-steps-row">
-                  <Grid className="text">{action.link}</Grid>
-                  <Grid className="icon">
-                    <CopyToClipboard value={action.link} />
-                  </Grid>
-                </Grid>
+                <CommandRow value={action.link} />
               </div>
             )
           })}

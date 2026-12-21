@@ -1,5 +1,5 @@
 function buildFeaturesQuery(features) {
-  return Object.keys(features)
+  return Object.keys(features || {})
     .reduce((array, feature) => {
       array.push(`features=${feature}`)
       return array

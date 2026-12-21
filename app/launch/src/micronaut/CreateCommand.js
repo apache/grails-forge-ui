@@ -1,5 +1,7 @@
+import { isShellSafe } from './creators/shellSafety'
 import ToCli from './creators/ToCli'
 import ToCurl from './creators/ToCurl'
+import ToRunCommand from './creators/ToRunCommand'
 import ToUrl from './creators/ToUrl'
 
 export class CreateCommand {
@@ -22,15 +24,25 @@ export class CreateCommand {
     return `${this.package}.${this.name}`
   }
 
+  // Whether every value can go into a shell command: toCli, toCurl and
+  // toRunCommand give null when it cannot
+  isShellSafe() {
+    return isShellSafe(this)
+  }
+
   toUrl(prefix) {
     return ToUrl.make(this, prefix)
   }
 
-  toCli() {
-    return ToCli.make(this)
+  toCli(os) {
+    return ToCli.make(this, os)
   }
 
-  toCurl() {
-    return ToCurl.make(this)
+  toCurl(os) {
+    return ToCurl.make(this, os)
+  }
+
+  toRunCommand(os) {
+    return ToRunCommand.make(this, os)
   }
 }

@@ -1,11 +1,9 @@
 // ErrorView.js
 import React, { useState } from 'react'
-import AssignmentIcon from '@mui/icons-material/Assignment'
-import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn'
 import { Alert, Avatar, Snackbar } from '@mui/material'
 
 import logo from '../../images/grails-white-icon.png'
-import { copyToClipboard } from '../../utility'
+import CopyToClipboard from '../CopyToClipboard'
 import './error-view.css'
 
 const ErrorView = ({
@@ -18,12 +16,6 @@ const ErrorView = ({
 }) => {
   const [closing, setClosing] = useState(false)
   const open = Boolean(message && hasError && !closing)
-  const [copied, setCopied] = useState(false)
-  const copy = () => {
-    setCopied(true)
-    copyToClipboard(clipboard.text)
-  }
-  const ClipBoardIcon = copied ? AssignmentTurnedInIcon : AssignmentIcon
 
   const handleClose = () => {
     setClosing(true)
@@ -59,10 +51,9 @@ const ErrorView = ({
           </a>
         )}
         {clipboard && (
-          <div className="pt-2 clipboard" role="button" onClick={() => copy()}>
+          <CopyToClipboard value={clipboard.text} className="pt-2 clipboard">
             {clipboard.message}
-            <ClipBoardIcon />
-          </div>
+          </CopyToClipboard>
         )}
       </Alert>
     </Snackbar>

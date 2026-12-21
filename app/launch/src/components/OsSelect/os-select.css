@@ -1,0 +1,50 @@
+.os-select-opt-row {
+  display: flex;
+}
+
+.os-select {
+  cursor: pointer;
+  position: relative;
+  margin-right: 1rem;
+  letter-spacing: 1px;
+  color: grey;
+}
+
+.os-select::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 1px;
+  bottom: -3px;
+  left: 0;
+  visibility: hidden;
+  transform: scaleX(0);
+  transition: all 0.3s ease-in-out 0s;
+}
+
+/* The selected OS keeps the underline hover shows, so it reads as selected
+   by more than its colour */
+.os-select:hover::before,
+.os-select.active::before {
+  visibility: visible;
+  transform: scaleX(1);
+}
+
+/* An OS not selected is still a button: grey at 4.5:1 or more, as text
+   needs, on the light dialog's #f5f5f5 (5.9:1) and the dark one's black */
+.light .os-select {
+  color: #5f5f5f;
+}
+
+.light .os-select.active {
+  color: black;
+}
+.light .os-select::before {
+  background-color: #000;
+}
+.dark .os-select.active {
+  color: white;
+}
+.dark .os-select::before {
+  background-color: white;
+}
