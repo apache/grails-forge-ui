@@ -1,4 +1,5 @@
 import React from 'react'
+import { MenuItem, Select } from '@mui/material'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -43,6 +44,25 @@ describe('useKeyboardShortcuts', () => {
 
     down(inside)
     up(inside)
+
+    expect(fired).toBe(0)
+  })
+
+  it('waits while a select list has focus', () => {
+    let fired = 0
+    // The list opens in a portal of its own, outside any dialog
+    render(
+      <Shortcut onFire={() => fired++}>
+        <Select open value="a" onChange={() => {}}>
+          <MenuItem value="a">A</MenuItem>
+        </Select>
+      </Shortcut>
+    )
+    const option = screen.getByRole('option', { name: 'A' })
+    expect(option.closest('[role="dialog"]')).toBeNull()
+
+    down(option)
+    up(option)
 
     expect(fired).toBe(0)
   })
