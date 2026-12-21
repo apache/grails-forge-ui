@@ -7,11 +7,12 @@ vi.mock('../../../state/factories/versionLoader', () => ({
   loadVersions: () => new Promise(() => {}),
 }))
 
+import { KEY_CODE_SHIFT, KEY_CODE_V } from '../../../constants/keyCodes'
 import { useAppStore } from '../../../state/store'
 import MicronautVersion, {
   UNSUPPORTED_GROUP,
   decorateVersionOptions,
-  unsupportedGroupLabel,
+  versionGroupLabel,
 } from '../StarterFormMicronautVersion'
 
 const option = (key, version, host, endOfSupport, supported) => ({
@@ -33,6 +34,14 @@ const OPTIONS = [
   option('OLDER', '7.0.17', 'older.grails.org', '2026-09-30', false),
 ]
 
+const WITH_SNAPSHOTS = [
+  OPTIONS[0],
+  option('APPLE', '7.2.5-SNAPSHOT', 'apple.grails.org', null, true),
+  OPTIONS[1],
+  option('PEAR', '9.0.0-M1', 'pear.grails.org', null, true),
+  option('LIME', '9.0.0-SNAPSHOT', 'lime.grails.org', null, true),
+]
+
 const GROUP = 'Unsupported Versions (2)'
 const GROUP_ONE_MORE = 'Unsupported Versions (1 more)'
 
@@ -43,6 +52,8 @@ const seed = (options = OPTIONS, initialValues = {}) => {
 
 const toggle = () =>
   screen.getByRole('button', { name: /Unsupported Versions/ })
+const snapshotToggle = () =>
+  screen.getByRole('button', { name: /Under Development/ })
 // Match the version at the start of a radio's accessible name, which runs on
 // into the "ended ..." hint of an unsupported version, without matching a
 // longer version such as 7.1.7-SNAPSHOT or 7.1.70
@@ -74,7 +85,7 @@ describe('decorateVersionOptions', () => {
     })
   })
 
-  it('returns the options untouched when every version is supported', () => {
+  it('returns the options untouched for supported releases only', () => {
     const supported = OPTIONS.slice(0, 2)
 
     expect(decorateVersionOptions(supported)).toBe(supported)
@@ -87,12 +98,12 @@ describe('decorateVersionOptions', () => {
   })
 })
 
-describe('unsupportedGroupLabel', () => {
+describe('versionGroupLabel', () => {
   it('counts the whole group when expanded or fully collapsed', () => {
     const state = { collapsed: false, hidden: 0, total: 2 }
-    expect(unsupportedGroupLabel(UNSUPPORTED_GROUP, state)).toBe(GROUP)
+    expect(versionGroupLabel(UNSUPPORTED_GROUP, state)).toBe(GROUP)
     expect(
-      unsupportedGroupLabel(UNSUPPORTED_GROUP, {
+      versionGroupLabel(UNSUPPORTED_GROUP, {
         ...state,
         collapsed: true,
         hidden: 2,
@@ -102,7 +113,7 @@ describe('unsupportedGroupLabel', () => {
 
   it('counts what is still hidden when the selection is pinned in view', () => {
     expect(
-      unsupportedGroupLabel(UNSUPPORTED_GROUP, {
+      versionGroupLabel(UNSUPPORTED_GROUP, {
         collapsed: true,
         hidden: 1,
         total: 2,
@@ -112,6 +123,67 @@ describe('unsupportedGroupLabel', () => {
 })
 
 describe('MicronautVersion', () => {
+  it('groups snapshots together and keeps expired snapshots with unsupported versions', async () => {
+    seed([
+      ...WITH_SNAPSHOTS,
+      option('PLUM', '7.1.8-SNAPSHOT', 'plum.grails.org', '2026-10-31', false),
+      OPTIONS[2],
+    ])
+    render(<MicronautVersion />)
+
+    await waitFor(() => expect(radio('7.2.4').checked).toBe(true))
+    expect(screen.getAllByRole('radio')).toEqual([
+      radio('7.2.4'),
+      radio('8.0.0'),
+      radio('9.0.0-M1'),
+    ])
+    expect(snapshotToggle().getAttribute('aria-expanded')).toBe('false')
+    expect(snapshotToggle().textContent).toContain('Under Development (2)')
+
+    fireEvent.click(snapshotToggle())
+    expect(screen.getAllByRole('radio').slice(3)).toEqual([
+      radio('7.2.5-SNAPSHOT'),
+      radio('9.0.0-SNAPSHOT'),
+    ])
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+
+    fireEvent.click(toggle())
+    fireEvent.click(snapshotToggle())
+    expect(queryRadio('7.2.5-SNAPSHOT')).toBeNull()
+    expect(
+      screen.getByRole('radio', { name: /7\.1\.8-SNAPSHOT\s*ended 2026-10-31/ })
+    ).toBeTruthy()
+  })
+
+  it('opens a requested snapshot and keeps it visible when collapsed', async () => {
+    seed(WITH_SNAPSHOTS, { version: '9.0.0-SNAPSHOT' })
+    render(<MicronautVersion />)
+
+    await waitFor(() => expect(radio('9.0.0-SNAPSHOT').checked).toBe(true))
+    expect(snapshotToggle().getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(snapshotToggle())
+
+    expect(snapshotToggle().textContent).toContain('Under Development (1 more)')
+    expect(radio('9.0.0-SNAPSHOT').checked).toBe(true)
+    expect(queryRadio('7.2.5-SNAPSHOT')).toBeNull()
+  })
+
+  it('cycles through releases before opening snapshots with Shift+V', async () => {
+    seed(WITH_SNAPSHOTS)
+    render(<MicronautVersion />)
+    await waitFor(() => expect(radio('7.2.4').checked).toBe(true))
+
+    fireEvent.keyDown(window, { keyCode: KEY_CODE_SHIFT })
+    for (const version of ['8.0.0', '9.0.0-M1', '7.2.5-SNAPSHOT']) {
+      fireEvent.keyDown(window, { keyCode: KEY_CODE_V })
+      fireEvent.keyUp(window, { keyCode: KEY_CODE_V })
+      expect(radio(version).checked).toBe(true)
+    }
+    fireEvent.keyUp(window, { keyCode: KEY_CODE_SHIFT })
+    expect(snapshotToggle().getAttribute('aria-expanded')).toBe('true')
+    expect(useAppStore.getState().selectedVersion).toBe(WITH_SNAPSHOTS[1])
+  })
+
   it('hides unsupported versions behind a collapsed disclosure by default', async () => {
     const { container } = render(<MicronautVersion />)
 
@@ -226,7 +298,7 @@ describe('MicronautVersion', () => {
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('shows no disclosure when every version is supported', async () => {
+  it('shows no disclosure for supported releases only', async () => {
     seed(OPTIONS.slice(0, 2))
 
     render(<MicronautVersion />)
