@@ -161,6 +161,16 @@ Each channel in the feed points at a Grails Forge instance, and the UI reads tha
 
 The version list shows supported release lines first, oldest to newest. Lines whose `endOfSupport` has passed follow under an "Unsupported Versions (n)" disclosure, collapsed by default. Expanding it lists every unsupported line, most recently ended first, with the date support ended, and they all stay selectable. The disclosure opens on its own when the selection lands on an unsupported version, for example from a share link or the keyboard shortcut. It can be collapsed again with an unsupported version selected: that row stays visible and the heading counts what is hidden, for example "(1 more)". A line stays supported through its `endOfSupport` day. The date carries no time zone, so it is read as a UTC date and every visitor sees a line end at the same moment. A missing, null or malformed date is treated as "unknown" and shown with the supported versions, which is also what happens for instances that predate the field.
 
+## Upgrading between versions
+
+![Upgrade view comparing an application generated with Grails 7.2.5 and 8.0.1](docs/images/upgrade.png)
+
+The Upgrade button generates the application on two Grails versions and shows what changes between them, so a project can be moved from one version to the other. It runs in the browser: each side comes from that instance's `/preview` endpoint, and the files are diffed with [jsdiff](https://github.com/kpdecker/jsdiff). From starts at the nearest older release to the selected version and To at the selected version. Both list every version in the feed, unsupported ones included.
+
+The sidebar holds the settings of the application on the From version, starting from the main form and offering the From version's choices. A setting picked on purpose, on the main form or in the sidebar, stays the same on each version that offers it, matched by value or else by label, as versions sometimes rename a choice. Each version resolves it on its own, so a main form choice the From version lacks still reaches the To version. Every other setting follows each version's own default. When a setting differs on the To version, a note under it says what it becomes and why, with a Keep button when the To version offers the current value. Features come from the main form, and one a version does not offer is left out of that side with a warning.
+
+Changed files are listed by directory. Download Patch saves the changes as a git-style patch that `git apply` accepts. Forge previews do not include the contents of binary and executable files such as `gradlew` and the wrapper jars, so those cannot be compared or patched. They need copying from a project generated with the To version, or deleting when the To version no longer generates them.
+
 ## Running the React app without changing grails-version-feed.json
 In dev-proxy-server/ there is a run.command file that will expose the proxies of the grails version feed on port 8088.
 When starting the React app under app/launch use the command:

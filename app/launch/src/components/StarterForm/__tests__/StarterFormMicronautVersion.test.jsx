@@ -208,7 +208,7 @@ describe('MicronautVersion', () => {
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
 
     // The keyboard shortcut selects through the store rather than a click
-    useAppStore.getState().setSelectedVersion(OPTIONS[3])
+    act(() => useAppStore.getState().setSelectedVersion(OPTIONS[3]))
 
     await waitFor(() =>
       expect(toggle().getAttribute('aria-expanded')).toBe('true')

@@ -2,8 +2,18 @@ import { useCallback, useEffect, useRef } from 'react'
 
 const IGNORE_TAGS = ['INPUT', 'TEXTAREA']
 
+// Shortcuts act on the main page. While a dialog, menu or select list has
+// focus (MUI moves focus into each when it opens) they would change the
+// form behind it or open another dialog over it, so they wait until it
+// closes. Menus and select lists render in a portal of their own, outside
+// any dialog that opened them, but are modal like it.
+const MODAL =
+  '.MuiModal-root, .MuiDialog-root, .MuiPopover-root, [role="dialog"], [role="menu"], [role="listbox"]'
+
 function shouldIgnore(target) {
-  return IGNORE_TAGS.includes(target.tagName)
+  return (
+    IGNORE_TAGS.includes(target.tagName) || Boolean(target.closest?.(MODAL))
+  )
 }
 
 const DISABLED_FN = () => {}
@@ -45,9 +55,12 @@ export default function useKeyboardShortcuts(
 
   const onKeyUp = useCallback(
     (event) => {
-      const { keyCode, repeat, target } = event
+      const { keyCode, repeat } = event
 
-      if (repeat || shouldIgnore(target) || !activeKeys.current.has(keyCode)) {
+      // Always forget a released key, wherever focus is. A shortcut that
+      // opens a dialog is released inside it, and keeping its keys would
+      // block every shortcut after the dialog closes.
+      if (repeat || !activeKeys.current.has(keyCode)) {
         return
       }
       activeKeys.current.delete(keyCode)
