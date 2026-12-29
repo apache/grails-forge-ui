@@ -1,5 +1,8 @@
+/* Above dialogs (9998 below), so a select or menu opened inside a dialog
+   is not hidden behind it. Popovers are modal, so one is only ever open
+   above whatever opened it. */
 .MuiPopover-root {
-  z-index: 2002 !important;
+  z-index: 9999 !important;
 }
 
 .MuiSnackbar-root.error-view {

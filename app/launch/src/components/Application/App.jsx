@@ -1,4 +1,11 @@
-import React, { Fragment, useState, useRef, useMemo, useCallback } from 'react'
+import React, {
+  Fragment,
+  Suspense,
+  useState,
+  useRef,
+  useMemo,
+  useCallback,
+} from 'react'
 import { Grid, LinearProgress } from '@mui/material'
 
 import Lang from '../../helpers/Lang'
@@ -27,10 +34,20 @@ import GenerateButtons from '../GenerateButtons/GenerateButtons'
 import Header from '../Header'
 import NextSteps from '../NextSteps'
 import StarterForm from '../StarterForm'
+import { UpgradeButton, UpgradeDialog } from '../Upgrade'
 import { AppLoadingBackdrop } from './AppLoadingBackdrop'
 import { DebugInfo } from './DebugInfo'
 import { DefaultIncludedFeatureList } from './DefaultIncludedFeatureList'
 import { useOnMountRouting } from './useOnMountRouting'
+
+// Shown at the top of the page while the upgrade view's code loads
+const UPGRADE_LOADING_STYLE = {
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  zIndex: 9999,
+}
 
 export function Root() {
   return (
@@ -184,6 +201,14 @@ export function AppContainer({ initialData, errorHandlers }) {
   }
   const onClearDiff = () => resetRoute()
 
+  // Upgrade Feat
+  const [upgrading, setUpgrading] = useState(false)
+  const onOpenUpgrade = () => {
+    errorHandlers.onClear()
+    setUpgrading(true)
+  }
+  const onCloseUpgrade = () => setUpgrading(false)
+
   const disabled = loading
 
   return (
@@ -200,11 +225,16 @@ export function AppContainer({ initialData, errorHandlers }) {
                 onError={errorHandlers.onResponseError}
               />
 
-              <Grid container spacing={1} className="button-row">
-                <Grid size={3} className="xs6">
+              <Grid
+                container
+                spacing={1}
+                columns={{ xs: 2, md: 5 }}
+                className="button-row"
+              >
+                <Grid size={1}>
                   <FeatureSelectorModal theme={theme} />
                 </Grid>
-                <Grid size={3} className="xs6">
+                <Grid size={1}>
                   <Diff
                     ref={diffView}
                     theme={theme}
@@ -213,7 +243,7 @@ export function AppContainer({ initialData, errorHandlers }) {
                     onClose={onClearDiff}
                   />
                 </Grid>
-                <Grid size={3} className="xs6">
+                <Grid size={1}>
                   <CodePreview
                     ref={previewView}
                     theme={theme}
@@ -222,7 +252,14 @@ export function AppContainer({ initialData, errorHandlers }) {
                     onClose={onClearPreview}
                   />
                 </Grid>
-                <Grid size={3} className="xs6">
+                <Grid size={1}>
+                  <UpgradeButton
+                    theme={theme}
+                    disabled={disabled || upgrading}
+                    onOpen={onOpenUpgrade}
+                  />
+                </Grid>
+                <Grid size={{ xs: 2, md: 1 }}>
                   <GenerateButtons
                     theme={theme}
                     disabled={disabled}
@@ -249,6 +286,12 @@ export function AppContainer({ initialData, errorHandlers }) {
       </div>
       </div>
       <AltFooter theme={theme} onToggleTheme={toggleTheme} />
+      {upgrading && (
+        // Its own boundary: the app's would swap the page for a loading screen
+        <Suspense fallback={<LinearProgress style={UPGRADE_LOADING_STYLE} />}>
+          <UpgradeDialog theme={theme} onClose={onCloseUpgrade} />
+        </Suspense>
+      )}
       {nextStepsInfo.show && (
         <NextSteps
           onClose={onCloseNextSteps}

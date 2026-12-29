@@ -36,6 +36,19 @@ describe('Tests onResponse Errors', () => {
       response: {},
       expected: FALLBACK_ERROR_MESSAGE,
     },
+
+    'Test an empty "_embedded.errors" falls back to "message"': {
+      response: responseMocker({
+        _embedded: { errors: [] },
+        message: expected,
+      }),
+      expected,
+    },
+
+    'Test a blank "message" falls back': {
+      response: responseMocker({ message: '' }),
+      expected: FALLBACK_ERROR_MESSAGE,
+    },
   }
 
   Object.entries(TEST_DATA).forEach(([test, { response, expected }]) => {

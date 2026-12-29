@@ -61,24 +61,40 @@ export default class ErrorViewData {
   }
 }
 
+/**
+ * The message to show for a failed request: the Forge API's own error
+ * message when the response carries one, else a generic fallback.
+ *
+ * @param {Response|Error} response  a rejected fetch or a non-ok response
+ * @return {Promise<String>}
+ */
+export const responseErrorMessage = async (response) => {
+  if (response instanceof Error) {
+    return response.message
+  }
+  if (!(response?.json instanceof Function)) {
+    return FALLBACK_ERROR_MESSAGE
+  }
+  try {
+    const json = await response.json()
+    // `||` rather than `??` so an empty errors list or blank message falls
+    // through to the next source instead of showing nothing
+    return (
+      json?._embedded?.errors?.[0]?.message ||
+      json?.message ||
+      FALLBACK_ERROR_MESSAGE
+    )
+  } catch (err) {
+    return FALLBACK_ERROR_MESSAGE
+  }
+}
+
 export const errorHandlersFactory = (setError) => {
   const onResponseError = async (response) => {
     if (response instanceof Error) {
       return setError(new ErrorViewData(response))
     }
-    const payload = ErrorViewData.ofError(FALLBACK_ERROR_MESSAGE)
-    if (!(response.json instanceof Function)) {
-      return setError(payload)
-    }
-    try {
-      const json = await response.json()
-      const message =
-        json._embedded?.errors?.[0].message ?? json.message ?? payload.message
-
-      setError(ErrorViewData.ofError(message))
-    } catch (err) {
-      setError(payload)
-    }
+    setError(ErrorViewData.ofError(await responseErrorMessage(response)))
   }
 
   return {

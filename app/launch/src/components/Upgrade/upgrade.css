@@ -1,0 +1,777 @@
+/* WCAG 2.1 AAA (>= 7:1 text contrast) theme tokens for the Upgrade view.
+   Dark mode uses soft charcoal surfaces and off-white/pastel foregrounds
+   (avoiding pure #000000/#ffffff halation) for readability with astigmatism. */
+.MuiDialog-paper.upgrade.light {
+  --upgrade-bg: #f8f9fa;
+  --upgrade-text: #111827;
+  --upgrade-muted-text: #434c59;
+  --upgrade-border: rgb(17 24 39 / 14%);
+  --upgrade-surface: #ffffff;
+  --upgrade-subtle-bg: #eef1f5;
+  --upgrade-header-bg: #eef1f5;
+  --upgrade-code-bg: #ffffff;
+  --upgrade-selected-bg: #e4ecf7;
+  --upgrade-hover-bg: #ebf0f7;
+  --upgrade-accent: #0b4196;
+  --upgrade-cta-bg: #0b4196;
+  --upgrade-cta-hover: #083275;
+  --upgrade-cta-text: #ffffff;
+  --upgrade-change-bg: #fdf3dc;
+  --upgrade-change-border: #8a5a00;
+  --upgrade-change-text: #694100;
+  --upgrade-badge-bg: #e6e9ef;
+  --upgrade-add-bg: #e6f7eb;
+  --upgrade-add-text: #0b5323;
+  --upgrade-del-bg: #fdebed;
+  --upgrade-del-text: #8f131f;
+  --upgrade-mod-text: #694100;
+  --upgrade-chip-bg: #e6e9ef;
+  --upgrade-chip-warn-bg: #fce9d2;
+  --upgrade-chip-warn-color: #7a3300;
+  --upgrade-info-bg: #e8f1fb;
+  --upgrade-info-text: #083b7a;
+  --upgrade-disabled-text: rgb(17 24 39 / 38%);
+  --label-darkgrey: #434c59;
+  --label-grey: #434c59;
+}
+
+.MuiDialog-paper.upgrade.dark {
+  --upgrade-bg: #181a1f;
+  --upgrade-text: #e4e7ec;
+  --upgrade-muted-text: #b3bac6;
+  --upgrade-border: rgb(228 231 236 / 16%);
+  --upgrade-surface: #20242c;
+  --upgrade-subtle-bg: #20242c;
+  --upgrade-header-bg: #20242c;
+  --upgrade-code-bg: #1b1e24;
+  --upgrade-selected-bg: #252e3d;
+  --upgrade-hover-bg: #242934;
+  --upgrade-accent: #93c5fd;
+  --upgrade-cta-bg: #93c5fd;
+  --upgrade-cta-hover: #bfdbfe;
+  --upgrade-cta-text: #12151a;
+  --upgrade-change-bg: #2c2414;
+  --upgrade-change-border: #d6a34a;
+  --upgrade-change-text: #f6d88b;
+  --upgrade-badge-bg: #272c36;
+  --upgrade-add-bg: #183326;
+  --upgrade-add-text: #9be9b2;
+  --upgrade-del-bg: #3b1c22;
+  --upgrade-del-text: #ffb8be;
+  --upgrade-mod-text: #f5cf76;
+  --upgrade-chip-bg: #272c36;
+  --upgrade-chip-warn-bg: #382514;
+  --upgrade-chip-warn-color: #ffd199;
+  --upgrade-info-bg: #1a2b40;
+  --upgrade-info-text: #c7e0ff;
+  --upgrade-disabled-text: rgb(228 231 236 / 38%);
+  --label-darkgrey: #b3bac6;
+  --label-grey: #b3bac6;
+}
+
+/* Override modal-overrides.css pure black/light paper colors for the Upgrade dialog */
+.MuiDialog-paper.upgrade.light,
+.MuiDialog-paper.upgrade.light .MuiDialogActions-root,
+.MuiDialog-paper.upgrade.dark,
+.MuiDialog-paper.upgrade.dark .MuiDialogActions-root {
+  background-color: var(--upgrade-bg);
+  color: var(--upgrade-text);
+}
+
+.MuiDialog-paper.upgrade .MuiDialogActions-root {
+  border-top: 1px solid var(--upgrade-border);
+}
+
+/* Accessible button and input colors across both themes */
+.MuiDialog-paper.upgrade .MuiButton-text {
+  color: var(--upgrade-accent);
+}
+
+.MuiDialog-paper.upgrade .MuiButton-contained {
+  background-color: var(--upgrade-cta-bg);
+  color: var(--upgrade-cta-text);
+}
+
+.MuiDialog-paper.upgrade .MuiButton-contained:hover {
+  background-color: var(--upgrade-cta-hover);
+}
+
+.MuiDialog-paper.upgrade .MuiButton-text.Mui-disabled,
+.MuiDialog-paper.upgrade .MuiIconButton-root.Mui-disabled {
+  color: var(--upgrade-disabled-text);
+}
+
+.MuiDialog-paper.upgrade .MuiButton-contained.Mui-disabled {
+  background-color: var(--upgrade-badge-bg);
+  color: var(--upgrade-disabled-text);
+}
+
+.MuiDialog-paper.upgrade .MuiFormControl-root label.MuiFormLabel-root,
+.MuiDialog-paper.upgrade
+  .MuiFormControl-root
+  label.MuiFormLabel-root.Mui-focused {
+  color: var(--upgrade-muted-text) !important;
+}
+
+.MuiDialog-paper.upgrade .MuiInputBase-root,
+.MuiDialog-paper.upgrade .MuiSelect-select,
+.MuiDialog-paper.upgrade .MuiSvgIcon-root.MuiSelect-icon {
+  color: var(--upgrade-text);
+}
+
+.MuiDialog-paper.upgrade .MuiInput-underline,
+.MuiDialog-paper.upgrade .MuiInput-underline::before {
+  border-bottom: 1px solid var(--upgrade-border) !important;
+}
+
+.MuiDialog-paper.upgrade .MuiInput-underline::after {
+  border-bottom: 2px solid var(--upgrade-accent) !important;
+}
+
+/* WCAG AAA Alert banners inside the Upgrade dialog */
+.MuiDialog-paper.upgrade .MuiAlert-standardInfo {
+  background-color: var(--upgrade-info-bg);
+  color: var(--upgrade-info-text);
+}
+
+.MuiDialog-paper.upgrade .MuiAlert-standardInfo .MuiAlert-icon {
+  color: var(--upgrade-info-text);
+}
+
+.MuiDialog-paper.upgrade .MuiAlert-standardWarning {
+  background-color: var(--upgrade-change-bg);
+  color: var(--upgrade-change-text);
+}
+
+.MuiDialog-paper.upgrade .MuiAlert-standardWarning .MuiAlert-icon {
+  color: var(--upgrade-change-text);
+}
+
+.MuiDialog-paper.upgrade .MuiAlert-standardError {
+  background-color: var(--upgrade-del-bg);
+  color: var(--upgrade-del-text);
+}
+
+.MuiDialog-paper.upgrade .MuiAlert-standardError .MuiAlert-icon {
+  color: var(--upgrade-del-text);
+}
+
+/* Tree item selection/hover surfaces with deterministic AAA contrast */
+.MuiDialog-paper.upgrade .MuiTreeItem-content:hover {
+  background-color: var(--upgrade-hover-bg);
+}
+
+.MuiDialog-paper.upgrade .MuiTreeItem-content.Mui-selected,
+.MuiDialog-paper.upgrade .MuiTreeItem-content.Mui-selected:hover {
+  background-color: var(--upgrade-selected-bg);
+}
+
+/* Full screen: undo the sizing modal-overrides.css gives every dialog */
+.MuiDialog-paper.upgrade {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-width: 0;
+}
+
+.MuiDialogTitle-root.upgrade-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 4px 24px;
+}
+
+.upgrade-title h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.MuiDialogContent-root.upgrade-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+  padding: 8px 24px 0;
+  overflow: hidden;
+}
+
+.upgrade-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.upgrade-toolbar .select-wrapper {
+  width: 220px;
+  padding: 0;
+}
+
+.upgrade-swap {
+  display: inline-flex;
+  margin-bottom: 2px;
+}
+
+.upgrade-summary {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+  padding-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.upgrade-summary-count {
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-right: 2px;
+}
+
+.upgrade-stat-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--upgrade-badge-bg);
+  color: var(--upgrade-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.upgrade-stat-badge.upgrade-additions {
+  background: var(--upgrade-add-bg);
+  color: var(--upgrade-add-text);
+}
+
+.upgrade-stat-badge.upgrade-deletions {
+  background: var(--upgrade-del-bg);
+  color: var(--upgrade-del-text);
+}
+
+.upgrade-progress {
+  min-height: 4px;
+}
+
+.upgrade-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  border-top: 1px solid var(--upgrade-border);
+  transition: opacity 0.2s;
+}
+
+.upgrade-body.upgrade-stale {
+  opacity: 0.5;
+}
+
+.upgrade-sidebar {
+  display: flex;
+  flex: 0 0 340px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--upgrade-border);
+}
+
+.upgrade-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 12px 0;
+}
+
+.upgrade-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.upgrade-settings-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.upgrade-settings .select-wrapper {
+  padding: 0;
+}
+
+.upgrade-heading {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.MuiButton-root.upgrade-settings-toggle {
+  min-width: 0;
+  padding: 2px 6px;
+  text-transform: none;
+  font-size: 0.8rem;
+}
+
+.upgrade-settings-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--upgrade-subtle-bg);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.upgrade-settings-diff-badge {
+  align-self: flex-start;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--upgrade-change-bg);
+  color: var(--upgrade-change-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.upgrade-features {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.upgrade-feature-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+}
+
+.upgrade-feature-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--upgrade-chip-bg);
+  color: var(--upgrade-text);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.upgrade-feature-chip.upgrade-feature-dropped {
+  background: var(--upgrade-chip-warn-bg);
+  color: var(--upgrade-chip-warn-color);
+}
+
+.upgrade-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--upgrade-muted-text);
+}
+
+.upgrade-muted,
+.upgrade-note {
+  color: var(--upgrade-muted-text);
+  font-style: italic;
+}
+
+.upgrade-note {
+  padding: 8px 16px;
+  margin: 0;
+}
+
+.upgrade-loading-note {
+  padding: 24px 16px;
+}
+
+.upgrade-change {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 5px 8px;
+  border-left: 3px solid var(--upgrade-change-border);
+  border-radius: 0 4px 4px 0;
+  background: var(--upgrade-change-bg);
+  color: var(--upgrade-change-text);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.upgrade-change .upgrade-muted {
+  color: var(--upgrade-change-text);
+  font-style: normal;
+}
+
+.MuiButton-root.upgrade-keep {
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 6px;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.MuiIcon-root.upgrade-change-icon {
+  font-size: 1rem;
+  color: var(--upgrade-change-text);
+  flex-shrink: 0;
+}
+
+.upgrade-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.upgrade-files {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--upgrade-border);
+  padding-top: 10px;
+}
+
+.upgrade-files-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px 6px 2px;
+}
+
+.upgrade-files-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--upgrade-muted-text);
+}
+
+.upgrade-files-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--upgrade-muted-text);
+}
+
+.upgrade-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 6px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--upgrade-border);
+  border-radius: 6px;
+  background: var(--upgrade-subtle-bg);
+}
+
+.upgrade-filter:focus-within {
+  border-color: var(--upgrade-accent);
+}
+
+.MuiIcon-root.upgrade-filter-icon {
+  font-size: 18px;
+  color: var(--upgrade-muted-text);
+  flex-shrink: 0;
+}
+
+/* Override Materialize's global input[type="text"] rule */
+input[type='text'].upgrade-filter-input {
+  flex: 1;
+  min-width: 0;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 2px 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--upgrade-text) !important;
+  font-size: 0.85rem !important;
+  outline: none;
+}
+
+input[type='text'].upgrade-filter-input::placeholder {
+  color: var(--upgrade-muted-text);
+  opacity: 1;
+}
+
+.MuiIconButton-root.upgrade-filter-clear {
+  padding: 2px;
+  color: var(--upgrade-muted-text);
+}
+
+.MuiIconButton-root.upgrade-filter-clear .MuiIcon-root {
+  font-size: 16px;
+}
+
+.upgrade-filter-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 4px 12px 8px 4px;
+}
+
+.upgrade-filter-empty .upgrade-note {
+  padding: 4px 0;
+}
+
+.upgrade-patch {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--upgrade-code-bg);
+}
+
+.upgrade-patch-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--upgrade-border);
+  background: var(--upgrade-header-bg);
+  flex-shrink: 0;
+}
+
+.upgrade-patch-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.upgrade-patch-title .MuiIcon-root {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.upgrade-patch-all-icon {
+  color: var(--upgrade-muted-text);
+}
+
+.upgrade-patch-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.upgrade-patch-path {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrade-patch-file-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.upgrade-patch-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.upgrade-file-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.upgrade-file-position {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--upgrade-muted-text);
+  margin-right: 2px;
+}
+
+.MuiButton-root.upgrade-patch-action {
+  min-width: 0;
+  text-transform: none;
+  padding: 2px 8px;
+}
+
+.upgrade-patch-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+
+.upgrade-patch .codePreview {
+  padding: 12px 16px !important;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.upgrade-files .MuiSimpleTreeView-root {
+  padding: 4px 8px 4px 0;
+}
+
+.upgrade-tree-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.upgrade-tree-label .MuiIcon-root {
+  font-size: 18px;
+}
+
+.upgrade-tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upgrade-tree-counts {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--upgrade-muted-text);
+  white-space: nowrap;
+}
+
+.upgrade-status-added,
+.upgrade-additions {
+  color: var(--upgrade-add-text);
+}
+
+.upgrade-status-removed,
+.upgrade-deletions {
+  color: var(--upgrade-del-text);
+}
+
+.upgrade-status-modified {
+  color: var(--upgrade-mod-text);
+}
+
+.upgrade-binaries-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--upgrade-border);
+  background: var(--upgrade-subtle-bg);
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.upgrade-binaries-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.82rem;
+}
+
+.upgrade-binaries-items code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--upgrade-badge-bg);
+  color: var(--upgrade-text);
+}
+
+.MuiDialogActions-root.upgrade-actions {
+  gap: 8px;
+  padding: 10px 24px;
+}
+
+.MuiDialogActions-root.upgrade-actions .MuiButton-root {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Left of the dialog actions, saying what the patch cannot hold */
+.upgrade-binaries-wrap {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.upgrade-binaries {
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.MuiButton-root.upgrade-binaries-toggle {
+  min-width: 0;
+  padding: 2px 6px;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* Phones: one scrolling column of settings, files, then the patch */
+@media only screen and (max-width: 600px) {
+  .MuiDialogContent-root.upgrade-content {
+    padding: 8px 12px 0;
+    overflow-y: auto;
+  }
+
+  .upgrade-body {
+    flex: none;
+    flex-direction: column;
+  }
+
+  .upgrade-sidebar {
+    flex: none;
+    overflow: visible;
+    border-right: none;
+  }
+
+  .upgrade-settings {
+    padding-right: 0;
+  }
+
+  .upgrade-filter {
+    margin-right: 0;
+  }
+
+  .upgrade-patch {
+    border-top: 1px solid var(--upgrade-border);
+  }
+
+  .upgrade-patch-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .upgrade-patch-body {
+    overflow-x: auto;
+  }
+
+  .upgrade-summary {
+    margin-left: 0;
+  }
+
+  .MuiDialogActions-root.upgrade-actions {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+}

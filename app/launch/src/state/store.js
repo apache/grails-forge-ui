@@ -48,6 +48,9 @@ export const useAppStore = create((set, get) => ({
 
   // Options (loaded from API)
   options: {},
+  // The API the options came from, which stays behind the selected version
+  // while its options load or after they fail to
+  optionsBaseUrl: null,
   optionsLoading: false,
   optionsRequestId: 0,
 
@@ -158,7 +161,7 @@ export const useAppStore = create((set, get) => ({
     try {
       const options = await sdk.selectOptions()
       if (get().optionsRequestId === requestId && optionsRequestKey(get()) === requestKey) {
-        set({ options, optionsLoading: false })
+        set({ options, optionsBaseUrl: requestKey, optionsLoading: false })
       }
     } catch {
       if (get().optionsRequestId === requestId && optionsRequestKey(get()) === requestKey) {

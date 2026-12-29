@@ -25,10 +25,6 @@
   z-index: 2001;
 }
 
-.MuiPopover-root {
-  z-index: 2002 !important;
-}
-
 .clickable {
   cursor: pointer;
 }
