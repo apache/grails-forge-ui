@@ -21,6 +21,8 @@
         "zip": "You can also directly download a zip"
     },
     "versions": {
+        "snapshotGroup": "Under Development ({{count}})",
+        "snapshotGroupMore": "Under Development ({{count}} more)",
         "unsupportedGroup": "Unsupported Versions ({{count}})",
         "unsupportedGroupMore": "Unsupported Versions ({{count}} more)",
         "supportEnded": "ended {{date}}"
